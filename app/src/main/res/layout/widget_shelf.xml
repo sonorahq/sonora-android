@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/Theme.Sonora.Widget">
+
+    <ImageView
+        android:id="@+id/ground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ground"
+        android:tint="@color/widget_ground" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingTop="12dp">
+
+        <TextView
+            android:id="@+id/heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="6dp"
+            android:text="@string/home_quick_picks"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp" />
+
+        <GridView
+            android:id="@+id/tiles"
+            style="@style/WidgetGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:columnWidth="48dp"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="12dp"
+            android:verticalSpacing="10dp" />
+    </LinearLayout>
+</FrameLayout>

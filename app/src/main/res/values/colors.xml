@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sonora_background">#000000</color>
+    <!-- What the window shows until the app draws its first page. -->
+    <color name="page">#FFFFFF</color>
+    <!-- The widgets before they know a cover, as in the list the phone offers them in. -->
+    <color name="widget_ground">#F2F2F7</color>
+    <color name="widget_title">#F5000000</color>
+    <color name="widget_muted">#99000000</color>
+    <color name="widget_wash">#12000000</color>
+    <color name="widget_band">#0B000000</color>
+    <color name="widget_disc">#1C1C1F</color>
+    <color name="widget_sign">#FFFFFF</color>
+</resources>

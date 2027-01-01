@@ -1,0 +1,18 @@
+*.iml
+.gradle/
+.idea/
+.kotlin/
+local.properties
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+app/src/main/jniLibs/
+
+target/
+.direnv/
+
+# What scripts/core puts in place.
+app/src/main/assets/crates.json
+app/src/main/java/org/sonorahq/sonora/core/
+__pycache__/

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What stands in for a cover that is not there, with the mark of the app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path android:pathData="M14,0h68a14,14 0 0,1 14,14v68a14,14 0 0,1 -14,14h-68a14,14 0 0,1 -14,-14v-68a14,14 0 0,1 14,-14z" android:fillColor="@color/widget_wash" />
+    <group android:translateX="16" android:translateY="16">
+        <path android:pathData="M13.3333,27.3333L13.3333,36.6667" android:strokeColor="@color/widget_muted" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M22.6667,20.3333L22.6667,43.6667" android:strokeColor="@color/widget_muted" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M32,13.3333L32,50.6667" android:strokeColor="@color/widget_muted" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M41.3333,20.3333L41.3333,43.6667" android:strokeColor="@color/widget_muted" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M50.6667,27.3333L50.6667,36.6667" android:strokeColor="@color/widget_muted" android:strokeWidth="3" android:strokeLineCap="round" />
+    </group>
+</vector>
