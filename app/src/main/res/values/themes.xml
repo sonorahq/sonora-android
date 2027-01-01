@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Sonora" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- The widgets follow the theme of the phone, which only shows in the ripples of their rows. -->
+    <style name="Theme.Sonora.Widget" parent="android:style/Theme.DeviceDefault.Light" />
+
+    <!-- Lists of the widgets. They fade where tiles go on, and the tiles show a touch by themselves. -->
+    <style name="WidgetList">
+        <item name="android:clipToPadding">false</item>
+        <item name="android:fadingEdgeLength">14dp</item>
+        <item name="android:listSelector">@android:color/transparent</item>
+        <item name="android:requiresFadingEdge">vertical</item>
+        <item name="android:scrollbars">none</item>
+    </style>
+
+    <!-- As many columns as there is room for. -->
+    <style name="WidgetGrid" parent="WidgetList">
+        <item name="android:horizontalSpacing">8dp</item>
+        <item name="android:numColumns">auto_fit</item>
+        <item name="android:stretchMode">columnWidth</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- This is about the web views, whose pages all come over https. The core loads music and covers by itself and does not
+         ask here, so a server on plain http in the home network works all the same. -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

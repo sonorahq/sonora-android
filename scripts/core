@@ -1,0 +1,44 @@
+#!/bin/sh
+# Puts the Rust core where Gradle packs it: the library, its Kotlin bindings and the licences of what
+# it links. It has to run once before the first build and again after core.lock changed.
+# usage: scripts/core              fetches the build core.lock names
+#        scripts/core --pin COMMIT moves core.lock to the build of another commit of sonora-core
+# With SONORA_CORE set to a checkout of sonora-core it compiles that one instead, which needs its Rust
+# toolchain, cargo-ndk, ANDROID_NDK_HOME and libclang for bindgen (LIBCLANG_PATH when it is not on the
+# path).
+set -eu
+cd "$(dirname "$0")/.."
+usage() { echo "usage: scripts/core [--pin COMMIT]" >&2; exit 2; }
+# A build is a package of sonora-core whose files the registry serves by their sha256. It lets anyone read a
+# public package, but wants a token in the header all the same and takes any.
+registry() { curl -fsSL --retry 3 -H "Authorization: Bearer QQ==" "$@"; }
+package=https://ghcr.io/v2/sonorahq/sonora-core
+
+case $#${1:-} in 0) ;; 2--pin) unset SONORA_CORE ;; *) usage ;; esac
+out=build/core
+rm -rf "$out"
+mkdir -p "$out"
+
+if [ $# -eq 2 ]; then
+	files=$(registry -H "Accept: application/vnd.oci.image.manifest.v1+json" "$package/manifests/$2" |
+		jq -r '.layers[] | "\(.digest[7:])  \(.annotations["org.opencontainers.image.title"])"' |
+		grep '  android\.tar\.gz$')
+	printf '%s\n' "$2" "$files" > core.lock
+fi
+
+if [ -n "${SONORA_CORE:-}" ]; then
+	"$SONORA_CORE/scripts/mobile" android "$out"
+else
+	sum=$(grep '  android\.tar\.gz$' core.lock)
+	registry -o "$out/android.tar.gz" "$package/blobs/sha256:${sum%% *}"
+	(cd "$out" && echo "$sum" | sha256sum -c --quiet && tar -xzf android.tar.gz)
+fi
+
+rm -rf app/src/main/jniLibs
+cp -R "$out/jniLibs" app/src/main/jniLibs
+mkdir -p app/src/main/assets app/src/main/java/org/sonorahq/sonora/core
+cp "$out/crates.json" app/src/main/assets/crates.json
+
+# UniFFI calls a method that Android 8 does not have. `Fence.kt` answers for it there.
+sed 's/java\.lang\.ref\.Reference\.reachabilityFence(/org.sonorahq.sonora.model.keepReachable(/' \
+	"$out/bindings/org/sonorahq/sonora/core/sonora_core.kt" > app/src/main/java/org/sonorahq/sonora/core/sonora_core.kt

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#0B0B0B</color>
+    <!-- The widgets before they know a cover, as in the list the phone offers them in. -->
+    <color name="widget_ground">#171717</color>
+    <color name="widget_title">#F5FFFFFF</color>
+    <color name="widget_muted">#A3FFFFFF</color>
+    <color name="widget_wash">#1CFFFFFF</color>
+    <color name="widget_band">#0FFFFFFF</color>
+    <color name="widget_disc">#F2F2F2</color>
+    <color name="widget_sign">#0A0A0A</color>
+</resources>

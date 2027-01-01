@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:theme="@style/Theme.Sonora.Widget">
+
+    <ImageView
+        android:id="@+id/ground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ground"
+        android:tint="@color/widget_ground" />
+
+    <GridView
+        android:id="@+id/tiles"
+        style="@style/WidgetGrid"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:columnWidth="38dp"
+        android:paddingHorizontal="12dp"
+        android:requiresFadingEdge="none"
+        android:paddingVertical="6dp"
+        android:verticalSpacing="12dp" />
+</FrameLayout>

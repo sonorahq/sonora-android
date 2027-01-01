@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a backup takes along is what the listener set and the listening history. Naming that leaves the
+     rest out: the sign-ins in accounts/, the downloads with their key in offline/, the queue, and the
+     cookies and storage of the web views. Android 11 and older read backup_rules.xml. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="sonora.xml" />
+        <include domain="file" path="sonora/settings.json" />
+        <include domain="file" path="sonora/state.sqlite" />
+        <include domain="file" path="sonora/state.sqlite-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="sonora.xml" />
+        <include domain="file" path="sonora/settings.json" />
+        <include domain="file" path="sonora/state.sqlite" />
+        <include domain="file" path="sonora/state.sqlite-wal" />
+    </device-transfer>
+</data-extraction-rules>
