@@ -162,6 +162,16 @@ class WebPlayerHost(private val context: Context, private val core: Sonora) : We
     private val main = Handler(Looper.getMainLooper())
     private var view: WebView? = null
 
+    /**
+     * Whether Apple's page plays the music. Its web view requests the audio focus itself and pauses for calls and other
+     * players, so Sonora must not hold or request the focus meanwhile.
+     */
+    var holdsOutput = false
+        private set
+
+    /** Called on the main thread once [holdsOutput] changed. */
+    var onOutput: () -> Unit = {}
+
     override fun openPage(page: WebPlayerPage) {
         main.post { open(page) }
     }
@@ -179,8 +189,14 @@ class WebPlayerHost(private val context: Context, private val core: Sonora) : We
         main.post(WebTraces::sweep)
     }
 
-    /** Android lets the page and the app sound side by side, so there is nothing to hand over. */
-    override fun output(needed: AppleOutput) {}
+    override fun output(needed: AppleOutput) {
+        main.post {
+            val holds = needed != AppleOutput.RELEASED
+            if (holds == holdsOutput) return@post
+            holdsOutput = holds
+            onOutput()
+        }
+    }
 
     @SuppressLint("AddJavascriptInterface")
     private fun open(page: WebPlayerPage) {

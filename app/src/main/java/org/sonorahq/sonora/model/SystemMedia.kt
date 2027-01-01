@@ -154,6 +154,7 @@ class SystemMedia(private val context: Context, private val app: AppModel) {
 
     init {
         player.onChange = ::update
+        app.webPlayer.onOutput = ::update
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) app.own.onRows = { routes?.follow() }
         update()
     }
@@ -277,6 +278,7 @@ class SystemMedia(private val context: Context, private val app: AppModel) {
     /**
      * Shows the playing song to the system, and takes the output as soon as the core sets out to play here,
      * whoever asked for it. Music on another device takes none of that, and an interruption does not bring it back.
+     * While Apple's web player plays, its web view holds the focus instead.
      */
     private fun update() {
         val here = player.away == null
@@ -285,11 +287,12 @@ class SystemMedia(private val context: Context, private val app: AppModel) {
         val uses = app.front || player.sounds
         if (uses || used) lookout.note()
         used = uses
-        if (!here) interrupted = false
-        if (player.sounds && !interrupted && !active) {
+        val lent = app.webPlayer.holdsOutput
+        if (!here || lent) interrupted = false
+        if (player.sounds && !interrupted && !active && !lent) {
             active = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         }
-        if ((player.track == null || !here) && active) {
+        if ((player.track == null || !here || lent) && active) {
             active = false
             audio.abandonAudioFocusRequest(focus)
         }

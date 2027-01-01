@@ -74,7 +74,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
 
     /** The listener's own account with Sonora, whichever services they play from. */
     val own: OwnAccount
-    private val webPlayer: WebPlayerHost
+    val webPlayer: WebPlayerHost
 
     var services by mutableStateOf<List<Service>>(emptyList())
         private set
