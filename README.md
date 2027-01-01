@@ -63,6 +63,16 @@ Sonora needs Android 8 or later on an ARM64 device.
    on your phone, or add `https://github.com/sonorahq/sonora-android` in Obtainium.
 3. Tap **Add**, then **Install**.
 
+### F-Droid
+
+Sonora has its own [F-Droid repository](https://github.com/sonorahq/fdroid). It offers a new release within a few hours and is not
+part of the main F-Droid catalog.
+
+1. Install [F-Droid](https://f-droid.org) or another F-Droid client.
+2. Open [this link](https://fdroid.link/#https://sonorahq.github.io/fdroid/repo?fingerprint=CEF762980DBB9541EA610841F27CDC6DFE6CAF626BFD518B8410DEDE5BBB1C8B)
+   on your phone, or add `https://sonorahq.github.io/fdroid/repo` under **Settings > Repositories** in F-Droid.
+3. Find Sonora and tap **Install**.
+
 ### APK
 
 Download the APK from the [latest release](https://github.com/sonorahq/sonora-android/releases/latest) and open it. Sonora
