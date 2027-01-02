@@ -1,15 +1,19 @@
 package org.sonorahq.sonora.views.player
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -24,10 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
@@ -36,6 +45,9 @@ import org.sonorahq.sonora.R
 import org.sonorahq.sonora.core.DeviceNote
 import org.sonorahq.sonora.core.DeviceRow
 import org.sonorahq.sonora.core.DeviceWatcher
+import org.sonorahq.sonora.core.Jam
+import org.sonorahq.sonora.core.JamInvite
+import org.sonorahq.sonora.core.JamMember
 import org.sonorahq.sonora.core.PlaybackDevice
 import org.sonorahq.sonora.core.SleepTimer
 import org.sonorahq.sonora.look.Haptic
@@ -45,15 +57,22 @@ import org.sonorahq.sonora.look.Theme
 import org.sonorahq.sonora.look.Type
 import org.sonorahq.sonora.look.pressable
 import org.sonorahq.sonora.look.rowPressable
+import org.sonorahq.sonora.model.Route
 import org.sonorahq.sonora.model.VolumeSteps
 import org.sonorahq.sonora.model.attempt
+import org.sonorahq.sonora.model.normalizeJamLink
 import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.shell.playingPalette
+import org.sonorahq.sonora.views.parts.Badge
 import org.sonorahq.sonora.views.parts.CapsuleButton
 import org.sonorahq.sonora.views.parts.ChoiceRow
 import org.sonorahq.sonora.views.parts.Connecting
+import org.sonorahq.sonora.views.parts.Fields
+import org.sonorahq.sonora.views.parts.Line
+import org.sonorahq.sonora.views.parts.LinkRow
 import org.sonorahq.sonora.views.parts.LocalSheet
 import org.sonorahq.sonora.views.parts.Panel
+import org.sonorahq.sonora.views.parts.PanelField
 import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.icon
@@ -107,7 +126,137 @@ fun DeviceSheet(denied: String?) {
             val away = app.player.away
             val volume = away?.volume?.toInt()
             if (away != null && volume != null) VolumeRow(away.id, volume)
+            val jamState = app.jam.state
+            if (jamState.available || jamState.jam != null || jamState.invite != null) SpotifyJamSection()
             if (denied != null) ServiceDevices(denied)
+        }
+    }
+}
+
+/**
+ * The Spotify Jam section: the active Jam with its members and share/leave actions, an incoming invite, or controls to
+ * start or join another. Somebody else in the Jam opens their Spotify profile, and whoever hosts may send them out.
+ */
+@Composable
+private fun SpotifyJamSection() {
+    val state = LocalApp.current.jam.state
+    Text(
+        stringResource(R.string.devices_spotify_jams),
+        Modifier.padding(start = Theme.inset - Theme.gutter).semantics { heading() },
+        style = Type.titleSmall,
+        color = Theme.muted,
+    )
+    val jam = state.jam
+    val invite = state.invite
+    when {
+        jam != null -> JamActive(jam)
+        invite != null -> JamInvited(invite)
+        else -> JamIdle()
+    }
+}
+
+/** The Jam the listener is in: who is there, the link to share it and the way out of it. */
+@Composable
+private fun JamActive(jam: Jam) {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Panel {
+            for (member in jam.members) key(member.id) {
+                JamMemberRow(member, host = jam.owner) { app.jam.remove(member.id) }
+            }
+        }
+        jam.link?.let { link ->
+            var copied by remember(link) { mutableStateOf(false) }
+            Panel {
+                val words = stringResource(R.string.devices_jam_copy)
+                LinkRow(words, icon = if (copied) R.drawable.ic_check else R.drawable.ic_copy) {
+                    Haptic.tap(view)
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(words, link))
+                    copied = true
+                }
+                LinkRow(stringResource(R.string.spotify_jam_share_link), icon = R.drawable.ic_share_2) { app.send(link) }
+            }
+        }
+        CapsuleButton(stringResource(if (jam.owner) R.string.devices_jam_end else R.string.devices_jam_leave), filled = false) {
+            app.jam.leave()
+        }
+    }
+}
+
+/** The Jam an invite link names: who is in it until the listener says yes, and the ways to say yes or no. */
+@Composable
+private fun JamInvited(invite: JamInvite) {
+    val app = LocalApp.current
+    val host = invite.jam.members.firstOrNull { it.host }?.name?.ifEmpty { null }
+    val title = if (host != null) {
+        stringResource(R.string.devices_jam_invite_title, host)
+    } else {
+        stringResource(R.string.devices_jam_invite_title_anonymous)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(title, style = Type.bodyMedium, color = Theme.muted)
+        Panel {
+            for (member in invite.jam.members) key(member.id) { JamMemberRow(member, host = false, remove = null) }
+        }
+        CapsuleButton(stringResource(R.string.devices_jam_invite_join)) { app.jam.join() }
+        CapsuleButton(stringResource(R.string.common_cancel), filled = false) { app.jam.dismissInvite() }
+    }
+}
+
+/** No Jam yet: the way to start one, and to join one another listener sent a link to. */
+@Composable
+private fun JamIdle() {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val view = LocalView.current
+    var draft by remember { mutableStateOf("") }
+    val link = normalizeJamLink(draft)
+    val join: () -> Unit = {
+        focus.clearFocus()
+        link?.let { app.jam.peek(it) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CapsuleButton(stringResource(R.string.devices_jam_start)) { app.jam.start() }
+        Text(stringResource(R.string.devices_jam_join_detail), style = Type.bodyMedium, color = Theme.muted)
+        Fields { PanelField(draft, { draft = it }, stringResource(R.string.devices_jam_link_hint), action = ImeAction.Done, onDone = join) }
+        LinkRow(stringResource(R.string.devices_jam_paste), icon = R.drawable.ic_clipboard_paste) {
+            Haptic.tap(view)
+            draft = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        }
+        CapsuleButton(stringResource(R.string.devices_jam_join_title), filled = false, enabled = link != null, action = join)
+    }
+}
+
+/**
+ * One person in the Jam or in the invite. Somebody other than the listener opens their Spotify profile, and [remove]
+ * sends them out where the listener hosts it.
+ */
+@Composable
+private fun JamMemberRow(member: JamMember, host: Boolean, remove: (() -> Unit)?) {
+    val app = LocalApp.current
+    val sheet = LocalSheet.current
+    val view = LocalView.current
+    val name = if (member.you) stringResource(R.string.devices_jam_you) else member.name.ifEmpty { stringResource(R.string.guest) }
+    val profileId = member.username.ifEmpty { member.id }
+    val open = if (!member.you && profileId.isNotEmpty()) {
+        Modifier.heightIn(min = Theme.pitch).rowPressable {
+            sheet.close()
+            app.shell.go(Route.ProfilePage("spotify", profileId, member.name, member.image))
+        }
+    } else {
+        Modifier.heightIn(min = Theme.pitch)
+    }
+    PanelRow(name, open, faces = true, lead = { Badge(member.name, member.image) }) {
+        if (member.host) Line(stringResource(R.string.devices_jam_host), Type.bodyMedium, Theme.muted)
+        if (host && !member.you && remove != null) {
+            val words = stringResource(R.string.devices_jam_remove_member, name)
+            TextButton({
+                Haptic.tap(view)
+                remove()
+            }, Modifier.semantics { contentDescription = words }) { Text(stringResource(R.string.devices_jam_remove)) }
         }
     }
 }

@@ -166,6 +166,7 @@ private fun QueueRow(
 ) {
     val player = LocalApp.current.player
     var menu by remember { mutableStateOf(false) }
+    val detail = song.addedBy?.let { "${song.track.artists} · ${stringResource(R.string.queue_added_by, it)}" } ?: song.track.artists
     val up = stringResource(R.string.move_up)
     val down = stringResource(R.string.move_down)
     Box(
@@ -184,7 +185,7 @@ private fun QueueRow(
         ) {
             RowBody(
                 song.track.name, song.track.cover, Modifier.weight(1f).padding(start = Gutter, end = if (end == null) Gutter else 0.dp),
-                subtitle = song.track.subtitle, detail = song.track.artists, explicit = song.track.explicit, gutter = 0.dp,
+                subtitle = song.track.subtitle, detail = detail, explicit = song.track.explicit, gutter = 0.dp,
             )
             end?.invoke()
         }
