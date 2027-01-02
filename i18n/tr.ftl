@@ -115,6 +115,7 @@ date-just-now = Az önce
 equalizer-bass = Bas
 equalizer-treble = Tiz
 equalizer-limiter = Sınırlayıcı
+equalizer-status-volume = Ses düzeyi
 menu-new-playlist = Yeni çalma listesi
 menu-search-playlists = Çalma listesi ara
 menu-add-to-library = Favorilere ekle

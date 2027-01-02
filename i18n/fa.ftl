@@ -116,6 +116,7 @@ date-just-now = همین حالا
 equalizer-bass = بم
 equalizer-treble = زیر
 equalizer-limiter = محدودکننده
+equalizer-status-volume = بلندی صدا
 menu-new-playlist = لیست پخش جدید
 menu-search-playlists = جست‌وجوی لیست پخش
 menu-add-to-library = افزودن به علاقه‌مندی‌ها

@@ -113,6 +113,7 @@ date-just-now = たった今
 equalizer-bass = 低音
 equalizer-treble = 高音
 equalizer-limiter = リミッター
+equalizer-status-volume = 音量
 menu-new-playlist = 新しいプレイリスト
 menu-search-playlists = プレイリストを検索
 menu-add-to-library = お気に入りに追加

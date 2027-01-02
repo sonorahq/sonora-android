@@ -114,6 +114,7 @@ date-just-now = Baru saja
 equalizer-bass = Bas
 equalizer-treble = Treble
 equalizer-limiter = Limiter
+equalizer-status-volume = Volume
 menu-new-playlist = Playlist baru
 menu-search-playlists = Cari playlist
 menu-add-to-library = Tambahkan ke Favorit

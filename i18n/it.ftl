@@ -115,6 +115,7 @@ date-just-now = Proprio ora
 equalizer-bass = Bassi
 equalizer-treble = Alti
 equalizer-limiter = Limitatore
+equalizer-status-volume = Volume
 menu-new-playlist = Nuova playlist
 menu-search-playlists = Cerca una playlist
 menu-add-to-library = Aggiungi ai Preferiti

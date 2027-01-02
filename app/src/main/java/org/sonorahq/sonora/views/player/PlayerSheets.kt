@@ -3,9 +3,11 @@ package org.sonorahq.sonora.views.player
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,14 +17,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.sonorahq.sonora.R
@@ -31,11 +38,13 @@ import org.sonorahq.sonora.core.DeviceRow
 import org.sonorahq.sonora.core.DeviceWatcher
 import org.sonorahq.sonora.core.PlaybackDevice
 import org.sonorahq.sonora.core.SleepTimer
+import org.sonorahq.sonora.look.Haptic
 import org.sonorahq.sonora.look.Icon
 import org.sonorahq.sonora.look.RowShape
 import org.sonorahq.sonora.look.Theme
 import org.sonorahq.sonora.look.Type
 import org.sonorahq.sonora.look.rowPressable
+import org.sonorahq.sonora.model.VolumeSteps
 import org.sonorahq.sonora.model.attempt
 import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.shell.playingPalette
@@ -49,6 +58,7 @@ import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.SheetRoute
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.icon
+import org.sonorahq.sonora.views.parts.sliderColours
 
 /** Stops the music after a while or once the song is over, and says what is left until then. */
 @Composable
@@ -96,10 +106,40 @@ fun DeviceSheet(denied: String?) {
                 }
             }
             if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
+            app.player.away?.let { away -> away.volume?.let { key(away.id) { VolumeRow(it.toInt()) } } }
             if (denied != null) ServiceDevices(denied)
             if (app.jams.state.available) {
                 Panel { LinkRow(stringResource(R.string.devices_spotify_jams), R.drawable.ic_users_round_collaboration) { sheet.open(SheetRoute.Jam) } }
             }
+        }
+    }
+}
+
+/** How loud the chosen device plays. It goes there in steps, since every one of them is a message to that device. */
+@Composable
+private fun VolumeRow(volume: Int) {
+    val player = LocalApp.current.player
+    val view = LocalView.current
+    val words = stringResource(R.string.equalizer_status_volume)
+    /** Where a finger holds the slider. */
+    var held by remember { mutableStateOf<Float?>(null) }
+    Panel {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Icon(R.drawable.ic_volume_2, 24.dp, Theme.muted)
+            Slider(
+                held ?: volume.toFloat(),
+                { to ->
+                    val before = VolumeSteps.of((held ?: volume.toFloat()).roundToInt())
+                    held = to
+                    val step = VolumeSteps.of(to.roundToInt())
+                    if (step != before) {
+                        Haptic.tick(view)
+                        player.setAwayVolume(VolumeSteps.percent(step))
+                    }
+                },
+                Modifier.weight(1f).semantics { contentDescription = words },
+                onValueChangeFinished = { held = null }, valueRange = 0f..100f, colors = sliderColours(),
+            )
         }
     }
 }

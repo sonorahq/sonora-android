@@ -116,6 +116,7 @@ date-just-now = Ahora mismo
 equalizer-bass = Graves
 equalizer-treble = Agudos
 equalizer-limiter = Limitador
+equalizer-status-volume = Volumen
 menu-new-playlist = Nueva lista de reproducción
 menu-search-playlists = Buscar una lista
 menu-add-to-library = Añadir a Favoritos

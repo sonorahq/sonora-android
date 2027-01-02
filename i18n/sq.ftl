@@ -114,6 +114,7 @@ date-just-now = Sapo
 equalizer-bass = Basi
 equalizer-treble = Treble
 equalizer-limiter = Kufizues
+equalizer-status-volume = Volumi
 menu-new-playlist = Listë e re luajtjeje
 menu-search-playlists = Kërko një listë luajtjeje
 menu-add-to-library = Shto te të preferuarat

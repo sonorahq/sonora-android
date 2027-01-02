@@ -116,6 +116,7 @@ date-just-now = Ara mateix
 equalizer-bass = Greus
 equalizer-treble = Aguts
 equalizer-limiter = Limitador
+equalizer-status-volume = Volum
 menu-new-playlist = Llista de reproducció nova
 menu-search-playlists = Cerca una llista de reproducció
 menu-add-to-library = Afegeix als preferits

@@ -116,6 +116,7 @@ date-just-now = 방금 전
 equalizer-bass = 저음
 equalizer-treble = 고음
 equalizer-limiter = 리미터
+equalizer-status-volume = 볼륨
 menu-new-playlist = 새 플레이리스트
 menu-search-playlists = 플레이리스트 검색
 menu-add-to-library = 즐겨찾기에 추가
