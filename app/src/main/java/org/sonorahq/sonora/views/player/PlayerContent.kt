@@ -132,7 +132,7 @@ private fun Modifier.drowses(away: () -> Float): Modifier = graphicsLayer {
 fun PlayerContent(layout: PlayerLayout, lyrics: State<LyricsPage>, pose: () -> StagePose) {
     val app = LocalApp.current
     val shell = app.shell
-    val track = app.player.track
+    val track = app.shownTrack
 
     /** The playing song once its service turned out to have drawn no waveform for it. */
     var waveless by remember { mutableStateOf<String?>(null) }
@@ -141,7 +141,8 @@ fun PlayerContent(layout: PlayerLayout, lyrics: State<LyricsPage>, pose: () -> S
     val waved = track != null && waveless != track.key && app.features(track).waveform
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = pose().content }) {
         if (app.spectrum.enabled && shell.mode != PlayerMode.Queue) {
-            PlayerSpectrum(layout, pose, Modifier.align(Alignment.BottomCenter))
+            val remote = app.player.away != null || app.connect.remoteDevice != null || app.player.playback.device != null
+            PlayerSpectrum(layout, pose, Modifier.align(if (remote) Alignment.TopCenter else Alignment.BottomCenter), inverted = remote)
         }
         Box(
             Modifier
@@ -190,7 +191,7 @@ private fun Pane(shown: Boolean, top: Float, height: Float, place: () -> Shown, 
 @Composable
 private fun SourceLine(layout: PlayerLayout, pose: () -> StagePose) {
     val app = LocalApp.current
-    val track = app.player.track ?: return
+    val track = app.shownTrack ?: return
     val origin = app.player.playback.origin
     val waiting = app.listening.waiting.takeIf { app.player.away == null }
     val route = if (waiting == null) origin?.route(track) ?: track.albumRoute else null
@@ -229,7 +230,7 @@ private fun Heading(layout: PlayerLayout, beside: Boolean, modifier: Modifier) {
     if (beside != (shell.mode != PlayerMode.Cover) && !shell.motion.isMoving) return
     val left = if (beside) PlayerLayout.MARGIN + PlayerLayout.CORNER_ART + 13 else PlayerLayout.MARGIN
     val middle = if (beside) layout.cornerCover.center.y else layout.title + PlayerLayout.LINES_LARGE / 2
-    val track = app.player.track
+    val track = app.shownTrack
     val likes = track != null && app.library.canLike(track)
     // The first glyph begins 61 from the edge of the screen, and further in with each one more. Under the large cover there is the heart alone, unless the menu stands beside it there too.
     val aids = (if (beside || layout.paired) 1 else 0) + (if (likes) 1 else 0)
@@ -271,7 +272,7 @@ private val Aid = DpSize(PlayerLayout.AID.dp, PlayerLayout.AID.dp)
 @Composable
 private fun Corners(modifier: Modifier) {
     val app = LocalApp.current
-    val track = app.player.track ?: return
+    val track = app.shownTrack ?: return
     Box(modifier.fillMaxWidth().padding(horizontal = PlayerLayout.AID_MARGIN.dp)) {
         DevicesButton(Aid, 22.dp)
         MenuButton(track, Modifier.align(Alignment.TopEnd))
@@ -282,7 +283,7 @@ private fun Corners(modifier: Modifier) {
 @Composable
 private fun Aids(layout: PlayerLayout, pose: () -> StagePose) {
     val app = LocalApp.current
-    val track = app.player.track ?: return
+    val track = app.shownTrack ?: return
     val likes = app.library.canLike(track)
     val end = layout.size.width - PlayerLayout.AID_MARGIN
     val menu by remember { derivedStateOf { pose().menu > 0f } }
@@ -355,27 +356,31 @@ private fun Scrubber(waved: Boolean, modifier: Modifier) {
     val words = stringResource(R.string.song_position)
     // It moves by how far the finger goes, so touching the bar never jumps the song.
     val drag = rememberDraggableState { step -> player.scrubbed?.let { player.scrub(it + step / width * duration) } }
-    Column(
-        modifier
-            .draggable(
-                drag, Orientation.Horizontal,
-                onDragStarted = {
-                    Haptic.tick(view)
-                    player.grabBar()
+    Column(modifier) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(35.dp)
+                .graphicsLayer { alpha = bared }
+                .onSizeChanged { width = it.width.toFloat() }
+                .draggable(
+                    drag, Orientation.Horizontal,
+                    onDragStarted = {
+                        Haptic.tick(view)
+                        player.grabBar()
+                    },
+                    onDragStopped = { player.releaseBar() },
+                )
+                .then(if (waved) Modifier.clearAndSetSemantics {} else Modifier)
+                .semantics {
+                    contentDescription = words
+                    progressBarRangeInfo = ProgressBarRangeInfo(if (duration > 0) (second / duration).toFloat().coerceIn(0f, 1f) else 0f, 0f..1f)
+                    setProgress {
+                        player.seek(it * duration)
+                        true
+                    }
                 },
-                onDragStopped = { player.releaseBar() },
-            )
-            .then(if (waved) Modifier.clearAndSetSemantics {} else Modifier)
-            .semantics {
-                contentDescription = words
-                progressBarRangeInfo = ProgressBarRangeInfo(if (duration > 0) (second / duration).toFloat().coerceIn(0f, 1f) else 0f, 0f..1f)
-                setProgress {
-                    player.seek(it * duration)
-                    true
-                }
-            },
-    ) {
-        Canvas(Modifier.fillMaxWidth().height(35.dp).graphicsLayer { alpha = bared }.onSizeChanged { width = it.width.toFloat() }) {
+        ) {
             val line = Size(size.width, thick.toPx())
             val top = (size.height - line.height) / 2
             val bar = Path().apply { addRoundRect(RoundRect(line.toRect().translate(0f, top), CornerRadius(line.height / 2))) }
@@ -407,11 +412,12 @@ private fun Scrubber(waved: Boolean, modifier: Modifier) {
     }
 }
 
-/** Names the other device the music plays on. The seek bar answers a finger on it. */
+/** Names the other device the music plays on, of Sonora Remote or of Spotify. A tap leads to the devices. */
 @Composable
 private fun AwayName(modifier: Modifier) {
-    val away = LocalApp.current.player.away ?: return
-    Line(stringResource(R.string.playing_on, away.name), Type.bodySmall, playingPalette.accent, modifier)
+    val app = LocalApp.current
+    val name = app.player.away?.name ?: app.connect.remoteDevice?.name ?: return
+    Line(stringResource(R.string.playing_on, name), Type.bodySmall, playingPalette.accent, modifier.pressable(0.97f) { app.showDevices() })
 }
 
 @Composable
@@ -423,15 +429,21 @@ private fun Transport(layout: PlayerLayout, modifier: Modifier) {
     val view = LocalView.current
     val width = layout.size.width
     val centre = width / 2
+    val remoteOnly = app.remoteConnectOnly
+    val wantsPlay = if (remoteOnly) app.connect.state.remotePlaying else player.wantsPlay
     Box(modifier.fillMaxWidth().height(64.dp)) {
         fun at(x: Float, half: Float) = Modifier.offset((x - half).dp)
         Switch(R.drawable.ic_shuffle, player.playback.shuffle, stringResource(R.string.player_shuffle), at(PlayerLayout.MARGIN + 9, 24f)) { player.toggleShuffle() }
-        Skip(R.drawable.ic_skip_back_solid, -5f, stringResource(R.string.common_previous), at(centre - 88, 36f), !still) { player.previous() }
-        TapBox(stringResource(if (player.wantsPlay) R.string.play_pause else R.string.common_play), DpSize(72.dp, 64.dp), at(centre, 36f).alpha(if (holds) 0.35f else 1f), scale = 0.82f, enabled = !holds, onClick = {
+        Skip(R.drawable.ic_skip_back_solid, -5f, stringResource(R.string.common_previous), at(centre - 88, 36f), !still) {
+            if (remoteOnly) app.connect.previous() else player.previous()
+        }
+        TapBox(stringResource(if (wantsPlay) R.string.play_pause else R.string.common_play), DpSize(72.dp, 64.dp), at(centre, 36f).alpha(if (holds) 0.35f else 1f), scale = 0.82f, enabled = !holds, onClick = {
             Haptic.tap(view)
-            player.toggle()
-        }) { PlayGlyph(player.wantsPlay, 44.dp) }
-        Skip(R.drawable.ic_skip_forward_solid, 5f, stringResource(R.string.common_next), at(centre + 88, 36f), player.playback.hasNext && !still) { player.next() }
+            if (remoteOnly) app.connect.togglePlay() else player.toggle()
+        }) { PlayGlyph(wantsPlay, 44.dp) }
+        Skip(R.drawable.ic_skip_forward_solid, 5f, stringResource(R.string.common_next), at(centre + 88, 36f), (remoteOnly || player.playback.hasNext) && !still) {
+            if (remoteOnly) app.connect.next() else player.next()
+        }
         val repeat = player.playback.repeat
         Switch(
             if (repeat == Repeat.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,

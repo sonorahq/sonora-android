@@ -74,6 +74,9 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
 
     /** The listener's own account with Sonora, whichever services they play from. */
     val own: OwnAccount
+
+    /** Where Spotify plays: the devices of its account, this phone among them. */
+    val connect: ConnectModel
     val webPlayer: WebPlayerHost
 
     var services by mutableStateOf<List<Service>>(emptyList())
@@ -180,6 +183,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         events.onFollow = ::choose
         downloads = Downloads(context, core, images, scope)
         own = OwnAccount(core, context, scope, ::say)
+        connect = ConnectModel(core, context, scope, ::say)
         catalogue = LibraryStore(core, scope)
         library = LibraryModel(core, scope, ::say)
         catalogue.onChange = { slug, whole -> library.follow(slug, whole) }
@@ -216,7 +220,15 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         }
 
     /** Whether there is a place besides this phone for the music to play. */
-    val hasDevices: Boolean get() = own.rows.isNotEmpty() || player.away != null || player.playback.device != null
+    val hasDevices: Boolean
+        get() = own.rows.isNotEmpty() || player.away != null || player.playback.device != null ||
+            connect.state.devices.isNotEmpty() || connect.remoteDevice != null
+
+    /** The track shown in the bar and player: local or Sonora Remote first, then Spotify Connect. */
+    val shownTrack: Track? get() = player.track ?: connect.state.remoteTrack
+
+    /** Whether the bar and player are showing a Spotify Connect remote track without a local track. */
+    val remoteConnectOnly: Boolean get() = player.track == null && connect.state.remoteTrack != null
 
     /** Opens the list of the places the music can play. */
     fun showDevices() {
@@ -584,6 +596,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             Words(R.string.toast_link_sign_in, answer.service),
             services.firstOrNull { it.name == answer.service }?.slug.orEmpty(),
         )
+        is LinkAnswer.Jam -> Unit
         LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
     }

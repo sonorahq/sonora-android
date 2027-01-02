@@ -1,27 +1,37 @@
 package org.sonorahq.sonora.views.player
 
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -31,22 +41,29 @@ import org.sonorahq.sonora.core.DeviceRow
 import org.sonorahq.sonora.core.DeviceWatcher
 import org.sonorahq.sonora.core.PlaybackDevice
 import org.sonorahq.sonora.core.SleepTimer
+import org.sonorahq.sonora.core.Track
+import org.sonorahq.sonora.look.Haptic
 import org.sonorahq.sonora.look.Icon
+import org.sonorahq.sonora.look.RoundButton
 import org.sonorahq.sonora.look.RowShape
 import org.sonorahq.sonora.look.Theme
 import org.sonorahq.sonora.look.Type
 import org.sonorahq.sonora.look.rowPressable
 import org.sonorahq.sonora.model.attempt
+import org.sonorahq.sonora.model.stepConnectVolume
 import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.shell.playingPalette
 import org.sonorahq.sonora.views.parts.CapsuleButton
 import org.sonorahq.sonora.views.parts.ChoiceRow
 import org.sonorahq.sonora.views.parts.Connecting
+import org.sonorahq.sonora.views.parts.Cover
+import org.sonorahq.sonora.views.parts.Line
 import org.sonorahq.sonora.views.parts.LocalSheet
 import org.sonorahq.sonora.views.parts.Panel
 import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.icon
+import org.sonorahq.sonora.views.parts.sliderColours
 
 /** Stops the music after a while or once the song is over, and says what is left until then. */
 @Composable
@@ -72,15 +89,17 @@ fun SleepSheet() {
 }
 
 /**
- * Every place the music can play: this phone's own speakers and headphones, the listener's other apps, and for an
- * account whose service [denied] it playback in Sonora also what it plays on instead. The sheet stands even when
- * only the phone's own output is left.
+ * Every place the music can play: this phone's own speakers and headphones, the listener's other apps, the devices of
+ * Spotify Connect and, for an account whose service [denied] it playback in Sonora, what it plays on instead. The
+ * sheet stands even when only the phone's own output is left.
  */
 @Composable
 fun DeviceSheet(denied: String?) {
-    val rows = LocalApp.current.own.rows
+    val app = LocalApp.current
+    val rows = app.own.rows
     val context = LocalContext.current
     val outputName = rememberActiveOutputName(stringResource(R.string.this_phone))
+    val connect = app.connect.state
     StackPage(stringResource(R.string.devices)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Panel {
@@ -91,11 +110,140 @@ fun DeviceSheet(denied: String?) {
                     icon = R.drawable.ic_speaker,
                 )
             }
-            if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
+            if (rows.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.sonora_remote),
+                    Modifier.padding(start = Theme.inset - Theme.gutter).semantics { heading() },
+                    style = Type.titleSmall,
+                    color = Theme.muted,
+                )
+                Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
+            }
+            if (connect.available && connect.enabled) ConnectDevices()
             if (denied != null) ServiceDevices(denied)
         }
     }
 }
+
+/**
+ * The devices of Spotify Connect, this phone among them, and the volume of the device Spotify plays on where that is
+ * not this phone. A tap moves the Spotify playback to the device it names.
+ */
+@Composable
+private fun ConnectDevices() {
+    val app = LocalApp.current
+    val sheet = LocalSheet.current
+    val state = app.connect.state
+    val remote = app.connect.remoteDevice
+    Text(
+        stringResource(R.string.settings_group_spotify_connect),
+        Modifier.padding(start = Theme.inset - Theme.gutter).semantics { heading() },
+        style = Type.titleSmall,
+        color = Theme.muted,
+    )
+    val remoteTrack = state.remoteTrack
+    if (app.player.track == null && remoteTrack != null) {
+        RemoteNowPlaying(remoteTrack, state.remotePlaying)
+    }
+    Panel(Modifier.selectableGroup()) {
+        ConnectChoice(stringResource(R.string.this_phone), R.drawable.ic_smartphone, remote == null) {
+            app.connect.transfer(null)
+            sheet.close()
+        }
+        for (device in state.devices) {
+            key(device.id) {
+                ConnectChoice(device.name, device.kind.icon, device.active) {
+                    app.connect.transfer(device.id)
+                    sheet.close()
+                }
+            }
+        }
+    }
+    val volume = remote?.volume ?: return
+    VolumeRow(remote.id, volume.toInt())
+}
+
+/** What Spotify plays on a device that is not this phone, with the keys to move it on from here. */
+@Composable
+private fun RemoteNowPlaying(track: Track, playing: Boolean) {
+    val app = LocalApp.current
+    val view = LocalView.current
+    Panel {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Theme.inset, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Cover(track.cover, Modifier.size(44.dp))
+            Column(Modifier.weight(1f)) {
+                Line(track.name, Type.bodyLarge, Theme.title)
+                if (track.artists.isNotEmpty()) Line(track.artists, Type.bodyMedium, Theme.muted)
+            }
+            RoundButton(R.drawable.ic_skip_back_solid, stringResource(R.string.common_previous), tint = Theme.title) {
+                Haptic.tick(view)
+                app.connect.previous()
+            }
+            RoundButton(
+                if (playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled,
+                stringResource(if (playing) R.string.play_pause else R.string.common_play),
+                tint = Theme.title,
+            ) {
+                Haptic.tick(view)
+                app.connect.togglePlay()
+            }
+            RoundButton(R.drawable.ic_skip_forward_solid, stringResource(R.string.common_next), tint = Theme.title) {
+                Haptic.tick(view)
+                app.connect.next()
+            }
+        }
+    }
+}
+
+/** How loud the device Spotify plays on is, set in steps of five percent with a tick at each one. */
+@Composable
+private fun VolumeRow(deviceId: String, volume: Int) {
+    val app = LocalApp.current
+    val view = LocalView.current
+    var held by remember(deviceId) { mutableStateOf<Float?>(null) }
+    var lastStep by remember(deviceId) { mutableIntStateOf(volume) }
+    val shown = held ?: volume.toFloat()
+    Panel {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Theme.inset, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(R.drawable.ic_speaker, 20.dp, Theme.muted)
+            Slider(
+                shown,
+                {
+                    held = it
+                    val stepped = stepConnectVolume(it)
+                    if (stepped != lastStep) {
+                        lastStep = stepped
+                        Haptic.tick(view)
+                        app.connect.setVolume(stepped)
+                    }
+                },
+                Modifier.weight(1f),
+                valueRange = 0f..100f,
+                onValueChangeFinished = {
+                    held?.let { app.connect.setVolume(stepConnectVolume(it)) }
+                    held = null
+                },
+                colors = sliderColours(),
+            )
+        }
+    }
+}
+
+/** One device of Spotify Connect, taken once Spotify plays there. */
+@Composable
+private fun ConnectChoice(name: String, @DrawableRes icon: Int, chosen: Boolean, pick: () -> Unit) = PanelRow(
+    name,
+    Modifier.clip(RowShape).selectable(chosen, role = Role.RadioButton) { pick() },
+    icon = icon,
+) { if (chosen) Icon(R.drawable.ic_check, 24.dp, playingPalette.accent) }
 
 /** One of the listener's own devices. A tap moves the music there, and one that cannot take it is dimmed. */
 @Composable

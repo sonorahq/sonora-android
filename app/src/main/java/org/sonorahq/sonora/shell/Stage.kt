@@ -186,8 +186,9 @@ fun Stage(haze: HazeState) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value
 
     LaunchedEffect(motion.isMoving) { if (motion.isMoving) motion.run() }
-    val song = player.track != null
-    val away = player.away != null
+    val track = app.shownTrack
+    val song = track != null
+    val away = player.away != null || app.connect.remoteDevice != null
     var seated by remember { mutableStateOf(false) }
     SideEffect {
         shell.floats = app.looks.bar != BarLook.Docked
@@ -197,7 +198,6 @@ fun Stage(haze: HazeState) {
         if (!song && shell.present) shell.settle(open = false)
     }
     // A closed player does not open again on comments that the song in it cannot have.
-    val track = player.track
     LaunchedEffect(shell.present, track?.key) {
         if (!shell.present && shell.mode == PlayerMode.Comments && track != null && !app.features(track).comments) shell.show(PlayerMode.Cover)
     }
@@ -419,9 +419,9 @@ private fun SongRow(pose: () -> StagePose, layout: PlayerLayout, turn: SongTurn,
     val shell = app.shell
     val player = app.player
     val view = LocalView.current
-    val light = turn.follow(player.track) { !shell.covered }
+    val light = turn.follow(app.shownTrack) { !shell.covered }
     if (shell.covered) return
-    val track = player.track ?: return
+    val track = app.shownTrack ?: return
     val likes = app.library.canLike(track)
     // The row is laid out for the open bar and moves with the folding one.
     val open = layout.bottomBar
@@ -538,12 +538,14 @@ private fun SongRow(pose: () -> StagePose, layout: PlayerLayout, turn: SongTurn,
                 },
             ) { HeartButton(app.library.isLiked(track)) { app.library.toggleLike(track) } }
         }
+        val wantsPlay = if (app.remoteConnectOnly) app.connect.state.remotePlaying else player.wantsPlay
         Box(Modifier.align(Alignment.CenterStart).graphicsLayer { translationX = (pose().bar.play - BUTTON / 2) * density }) {
             TapBox(
-                stringResource(if (player.wantsPlay) R.string.play_pause else R.string.common_play),
+                stringResource(if (wantsPlay) R.string.play_pause else R.string.common_play),
                 DpSize(BUTTON.dp, BUTTON.dp), Modifier.alpha(if (app.holds) 0.35f else 1f),
-                scale = 0.8f, enabled = !app.holds, onClick = player::toggle,
-            ) { PlayGlyph(player.wantsPlay, BarGeometry.ICON.dp) }
+                scale = 0.8f, enabled = !app.holds,
+                onClick = { if (app.remoteConnectOnly) app.connect.togglePlay() else player.toggle() },
+            ) { PlayGlyph(wantsPlay, BarGeometry.ICON.dp) }
         }
     }
 }

@@ -55,7 +55,7 @@ fun TravellingCover(layout: PlayerLayout, pose: () -> StagePose, bar: SongTurn, 
         }
     }
     turn.fit(layout.size.width)
-    val light = turn.follow(player.track) { !bar.turns }
+    val light = turn.follow(app.shownTrack) { !bar.turns }
     val outline = Theme.outline
 
     /** Whether a finger finds the covers in the middle of the open player. */

@@ -31,17 +31,19 @@ val PlaybackDeviceKind.icon: Int
     }
 
 /**
- * The way to the list of the places the music can play. It is in the accent while the music plays elsewhere or as long as
- * it is [lit], and a ring turns in it while a device takes over.
+ * The way to the list of the places the music can play. It is in the accent while the music plays elsewhere, on a
+ * device of Sonora Remote or of Spotify, or as long as it is [lit], and a ring turns in it while a device takes over.
  */
 @Composable
 fun DevicesButton(size: DpSize, glyph: Dp, modifier: Modifier = Modifier, lit: Boolean = false) {
     val app = LocalApp.current
     val away = app.player.away
+    val remote = app.connect.remoteDevice
     val connecting = app.own.rows.any { it.pending }
     val state = when {
         connecting -> stringResource(R.string.devices_connecting)
         away != null -> stringResource(R.string.playing_on, away.name)
+        remote != null -> stringResource(R.string.playing_on, remote.name)
         else -> stringResource(R.string.this_phone)
     }
     // A device of the service itself has nothing to do with Sonora Remote.
@@ -50,7 +52,7 @@ fun DevicesButton(size: DpSize, glyph: Dp, modifier: Modifier = Modifier, lit: B
         if (connecting) {
             Connecting(glyph)
         } else {
-            Icon(R.drawable.ic_monitor_speaker, glyph, if (lit || away != null) playingPalette.accent else Theme.title)
+            Icon(R.drawable.ic_monitor_speaker, glyph, if (lit || away != null || remote != null) playingPalette.accent else Theme.title)
         }
     }
 }
