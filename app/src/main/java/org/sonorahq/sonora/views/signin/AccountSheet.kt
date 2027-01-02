@@ -105,7 +105,7 @@ fun AccountsPage() {
             }
         }
         if (app.fallen.isNotEmpty() || app.accounts.any { it.away && !it.opening }) RestoreButton(Modifier.padding(top = 12.dp))
-        if (app.offered.isNotEmpty() && app.active?.page != null) ActionLine()
+        if (app.accounts.isNotEmpty() || app.fallen.isNotEmpty() || app.offered.isNotEmpty()) ActionLine()
         Panel(Modifier.padding(top = 16.dp)) {
             val session = if (app.listening.current == null) "" else stringResource(R.string.on)
             app.active?.page?.let { page ->
