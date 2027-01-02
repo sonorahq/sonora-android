@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import org.gradle.process.ExecOperations
 
 plugins {
@@ -33,6 +34,12 @@ abstract class Translate @Inject constructor(private val run: ExecOperations) : 
 /** The keystore releases are signed with. It comes from the environment and never from the repository. */
 val releaseKeystore: String? = System.getenv("SONORA_KEYSTORE")?.takeIf(String::isNotBlank)
 
+/**
+ * The processors the core is built for, each with an apk of its own. A phone that runs both takes the higher version
+ * code, so a 64-bit one comes after its 32-bit one, and x86 after the ARM that such a device only translates.
+ */
+val processors = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+
 android {
     namespace = "org.sonorahq.sonora"
     compileSdk = 35
@@ -43,9 +50,15 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.1.1"
+    }
 
-        // The core is built for this one alone.
-        ndk { abiFilters += "arm64-v8a" }
+    // The core is nearly all of an apk, so a phone downloads only the one it runs.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include(*processors.toTypedArray())
+        }
     }
 
     signingConfigs {
@@ -103,6 +116,11 @@ val translate = tasks.register<Translate>("translate") {
 }
 
 androidComponents.onVariants { variant ->
+    // Version 3 becomes 31 to 34, one for each processor, since F-Droid tells apks apart by this number.
+    variant.outputs.forEach { output ->
+        val processor = output.filters.first { it.filterType == FilterConfiguration.FilterType.ABI }.identifier
+        output.versionCode = output.versionCode.get() * 10 + processors.indexOf(processor) + 1
+    }
     variant.sources.res?.addGeneratedSourceDirectory(translate, Translate::resources)
     variant.sources.java?.addGeneratedSourceDirectory(translate, Translate::kotlin)
 }

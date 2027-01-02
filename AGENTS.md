@@ -123,15 +123,15 @@ phone, so take what a screen does from there and not how it is laid out.
 ## Building and checks
 
 ```sh
-scripts/core                 # the core for arm64, and its Kotlin bindings, once per core.lock
+scripts/core                 # the core for every ABI, and its Kotlin bindings, once per core.lock
 ./gradlew assembleDebug
 ./gradlew lintDebug
 ./gradlew testDebugUnitTest  # the few rules that live in Kotlin
 ./gradlew assembleRelease    # R8 and the debug key, installs over a debug build
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/release/app-arm64-v8a-release.apk
 ```
 
-A tag `v*` publishes its apk signed with the release key, which `android-apk.yml` takes from the secrets
+A tag `v*` publishes its apks signed with the release key, which `android-apk.yml` takes from the secrets
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and
 fails without them. Gradle reads the same from `SONORA_KEYSTORE`, a path, `SONORA_KEYSTORE_PASSWORD`,
 `SONORA_KEY_ALIAS` and `SONORA_KEY_PASSWORD`.
@@ -145,8 +145,9 @@ To try a change to the core before it has a build, set `SONORA_CORE` to a checko
 `ANDROID_NDK_HOME` and libclang for bindgen (`LIBCLANG_PATH` when it is not on the path). A first build takes several minutes.
 Building the app from source alone works the same way with a checkout of the commit in `core.lock`.
 
-The core is built for arm64 only. An x86_64 emulator runs it where its system image translates arm64, as
-Google's do from Android 11 on.
+The core is built for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`, each in an apk of its own. Some phones with a
+64-bit chip, such as the Galaxy A13, run a 32-bit Android and take only the second. The x86_64 emulator image of
+Android 11 translates ARM of both widths, so `adb install --abi armeabi-v7a` tries that one there.
 
 The core writes its log to `cache/sonora/core.log` inside the app's folder. Read it on a debug build
 with `adb shell run-as org.sonorahq.sonora cat cache/sonora/core.log`.
