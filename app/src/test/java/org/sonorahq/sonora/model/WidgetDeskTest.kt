@@ -18,7 +18,7 @@ import org.sonorahq.sonora.core.Track
 import org.sonorahq.sonora.look.Tint
 
 class WidgetDeskTest {
-    private val mac = AwayDevice(7, "MacBook", PlaybackDeviceKind.COMPUTER, null, null, true)
+    private val mac = AwayDevice(7, "MacBook", PlaybackDeviceKind.COMPUTER, null, null, true, true)
 
     private fun desk(last: WidgetBoard = WidgetBoard()) =
         WidgetDesk(last, { address, large -> if (large) "$address-large" else address }, { "${it.cover}-big" }, { "word" })
