@@ -5,8 +5,9 @@ folder with the same `lucide/` inside.
 
 Every drawing keeps its own geometry; colours become opaque white, since Compose's Icon tints the
 whole drawable. Circles, rectangles, lines and polylines are rewritten as path data, which is all a
-vector drawable understands.
+vector drawable understands. The mask that parts a struck-out drawing from its slash becomes a clip path.
 """
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -101,9 +102,64 @@ def data_of(el):
     return None
 
 
-def paint(el, root, key, fallback):
-    value = el.get(key) or root.get(key) or fallback
-    return value
+def cut_path(mask):
+    """The clip path of a mask that is a white rectangle with one black line across it.
+
+    The line runs against the rectangle, so the nonzero rule leaves it out. Any other mask is refused.
+    """
+    shapes = list(mask)
+    line = re.fullmatch(rf"M({NUMBER}) ({NUMBER})L({NUMBER}) ({NUMBER})", shapes[-1].get("d", "")) if shapes else None
+    if [el.tag for el in shapes] != [f"{NS}rect", f"{NS}path"] or not line or shapes[1].get("stroke-linecap") != "round":
+        raise SystemExit(f"mask {mask.get('id')}: only a rectangle with a round line across it can be converted")
+    x1, y1, x2, y2 = map(float, line.groups())
+    radius = num(shapes[1].get("stroke-width"), 1.0) / 2
+    length = math.hypot(x2 - x1, y2 - y1)
+    nx, ny = (y1 - y2) / length * radius, (x2 - x1) / length * radius
+    arc = f"A{trim(radius)},{trim(radius)} 0 0,0"
+    return (
+        f"{rect_path(shapes[0])}"
+        f"M{trim(x1 + nx)},{trim(y1 + ny)}L{trim(x2 + nx)},{trim(y2 + ny)}"
+        f"{arc} {trim(x2 - nx)},{trim(y2 - ny)}"
+        f"L{trim(x1 - nx)},{trim(y1 - ny)}"
+        f"{arc} {trim(x1 + nx)},{trim(y1 + ny)}z"
+    )
+
+
+INHERITED = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin")
+
+
+def draw(el, style, masks, indent="    "):
+    """The lines of an element and everything in it, painted with what the groups around it set."""
+    if el.tag == f"{NS}mask":
+        return []
+    style = style | {key: el.get(key) for key in INHERITED if el.get(key)}
+    masked = re.fullmatch(r"url\(#(.+)\)", el.get("mask", ""))
+    inner = indent + "    " if masked else indent
+    lines = []
+    data = data_of(el)
+    if data:
+        stroke = style.get("stroke", "none")
+        fill = style.get("fill", "black" if stroke == "none" else "none")
+        attrs = [
+            f'android:pathData="{data.strip()}"',
+            f'android:fillColor="{WHITE if fill != "none" else NONE}"',
+        ]
+        if stroke != "none":
+            attrs.extend([
+                f'android:strokeColor="{WHITE}"',
+                f'android:strokeWidth="{style.get("stroke-width", "2")}"',
+                f'android:strokeLineCap="{style.get("stroke-linecap", "butt")}"',
+                f'android:strokeLineJoin="{style.get("stroke-linejoin", "miter")}"',
+            ])
+        lines.append(f"{inner}<path")
+        lines.extend(f"{inner}    {attr}" for attr in attrs[:-1])
+        lines.append(f"{inner}    {attrs[-1]} />")
+    for child in el:
+        lines.extend(draw(child, style, masks, inner))
+    if masked and lines:
+        clip = f'{inner}<clip-path android:pathData="{cut_path(masks[masked[1]])}" />'
+        lines = [f"{indent}<group>", clip, *lines, f"{indent}</group>"]
+    return lines
 
 
 # Drawings that point the way the text runs, which Android turns round for a language read from the right.
@@ -119,7 +175,6 @@ def convert(source: Path, into: Path):
     width, height = box[2], box[3]
     if any(el.get("transform") for el in root.iter()):
         raise SystemExit(f"{source.name}: holds a transform, which this converter does not apply")
-    stroke_width = paint(root, root, "stroke-width", "2")
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         "<!-- Lucide, from the desktop app's assets/icons. Generated; do not edit by hand. -->",
@@ -131,32 +186,11 @@ def convert(source: Path, into: Path):
     ]
     if source.stem in MIRRORED:
         lines.append('    android:autoMirrored="true">')
-    drawn = 0
-    for el in root.iter():
-        data = data_of(el)
-        if not data:
-            continue
-        stroke = paint(el, root, "stroke", "none")
-        fill = paint(el, root, "fill", "black" if stroke == "none" else "none")
-        own_width = el.get("stroke-width") or stroke_width
-        cap = paint(el, root, "stroke-linecap", "butt")
-        join = paint(el, root, "stroke-linejoin", "miter")
-        attrs = [f'android:pathData="{data.strip()}"']
-        attrs.append(f'android:fillColor="{WHITE if fill not in (None, "none") else NONE}"')
-        if stroke not in (None, "none"):
-            attrs.extend([
-                f'android:strokeColor="{WHITE}"',
-                f'android:strokeWidth="{own_width}"',
-                f'android:strokeLineCap="{cap}"',
-                f'android:strokeLineJoin="{join}"',
-            ])
-        lines.append("    <path")
-        lines.extend(f"        {attr}" for attr in attrs[:-1])
-        lines.append(f"        {attrs[-1]} />")
-        drawn += 1
-    lines.append("</vector>")
+    drawn = draw(root, {}, {mask.get("id"): mask for mask in root.iter(f"{NS}mask")})
     if not drawn:
         raise SystemExit(f"{source}: nothing to draw")
+    lines.extend(drawn)
+    lines.append("</vector>")
     into.write_text("\n".join(lines) + "\n")
 
 
