@@ -67,6 +67,9 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
 
     /** The Sonora Session the listener is in. */
     val listening: Sessions
+
+    /** The Jam of the Spotify account. */
+    val jams: Jams
     val downloads: Downloads
 
     /** What is on the home screen. */
@@ -174,7 +177,8 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         player = Player(core, images, looks, scope)
         listening = Sessions(core)
         listening.say = ::say
-        images.strange = { address -> listening.current?.members.orEmpty().any { !it.you && it.image == address } }
+        jams = Jams(core, scope, ::say)
+        images.strange = { address -> listening.current?.members.orEmpty().any { !it.you && it.image == address } || jams.pictures(address) }
         events.player = player
         events.sessions = listening
         events.onFollow = ::choose
@@ -581,7 +585,11 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             Words(R.string.toast_link_sign_in, answer.service),
             services.firstOrNull { it.name == answer.service }?.slug.orEmpty(),
         )
-        LinkAnswer.Nowhere, is LinkAnswer.Jam -> say(Words(R.string.toast_link_unreadable))
+        is LinkAnswer.Jam -> {
+            jams.peek(answer.link)
+            sheet = AppSheet.Jam
+        }
+        LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
     }
 

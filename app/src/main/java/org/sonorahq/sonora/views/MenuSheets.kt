@@ -19,6 +19,7 @@ import org.sonorahq.sonora.views.player.SleepSheet
 import org.sonorahq.sonora.views.playlists.AddToPlaylist
 import org.sonorahq.sonora.views.playlists.CreatePlaylist
 import org.sonorahq.sonora.views.playlists.PlaylistEditor
+import org.sonorahq.sonora.views.sessions.JamSheet
 import org.sonorahq.sonora.views.sessions.SessionSheet
 import org.sonorahq.sonora.views.signin.AccountsPage
 import org.sonorahq.sonora.views.signin.IdentitiesPage
@@ -47,6 +48,7 @@ fun MenuSheets(scope: CoroutineScope) {
                     is AppSheet.Devices -> DeviceSheet(sheet.denied)
                     AppSheet.OwnAccount -> OwnAccountSignIn()
                     AppSheet.Session -> SessionSheet()
+                    AppSheet.Jam -> JamSheet()
                     AppSheet.Sleep -> SleepSheet()
                 }
             }
@@ -95,6 +97,7 @@ private fun SheetRoom(route: SheetRoute, scope: CoroutineScope) {
         is SheetRoute.Identities -> IdentitiesPage(route.account)
         is SheetRoute.Libraries -> LibrariesPage(route.account)
         SheetRoute.Session -> SessionSheet()
+        SheetRoute.Jam -> JamSheet()
         SheetRoute.OwnAccount -> OwnAccountPage()
     }
 }

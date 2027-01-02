@@ -51,9 +51,11 @@ import org.sonorahq.sonora.shell.playingPalette
 import org.sonorahq.sonora.views.parts.CapsuleButton
 import org.sonorahq.sonora.views.parts.ChoiceRow
 import org.sonorahq.sonora.views.parts.Connecting
+import org.sonorahq.sonora.views.parts.LinkRow
 import org.sonorahq.sonora.views.parts.LocalSheet
 import org.sonorahq.sonora.views.parts.Panel
 import org.sonorahq.sonora.views.parts.PanelRow
+import org.sonorahq.sonora.views.parts.SheetRoute
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.icon
 import org.sonorahq.sonora.views.parts.sliderColours
@@ -88,6 +90,7 @@ fun SleepSheet() {
 @Composable
 fun DeviceSheet(denied: String?) {
     val app = LocalApp.current
+    val sheet = LocalSheet.current
     val context = LocalContext.current
     val rows = app.own.rows
     StackPage(stringResource(R.string.devices)) {
@@ -105,6 +108,9 @@ fun DeviceSheet(denied: String?) {
             if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
             app.player.away?.let { away -> away.volume?.let { key(away.id) { VolumeRow(it.toInt()) } } }
             if (denied != null) ServiceDevices(denied)
+            if (app.jams.state.available) {
+                Panel { LinkRow(stringResource(R.string.devices_spotify_jams), R.drawable.ic_users_round_collaboration) { sheet.open(SheetRoute.Jam) } }
+            }
         }
     }
 }

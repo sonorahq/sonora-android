@@ -327,6 +327,9 @@ sealed interface AppSheet {
     /** The way into a Sonora Session, and who is in it. */
     data object Session : AppSheet
 
+    /** The way into a Jam of Spotify, and who is in it. */
+    data object Jam : AppSheet
+
     /** The minutes until the music stops. */
     data object Sleep : AppSheet
 
@@ -338,6 +341,6 @@ sealed interface AppSheet {
         get() = when (this) {
             is Add, Create, is Edit -> true
             is Devices -> denied != null
-            Accounts, OwnAccount, Session, Sleep, is SignIn -> false
+            Accounts, OwnAccount, Session, Jam, Sleep, is SignIn -> false
         }
 }
