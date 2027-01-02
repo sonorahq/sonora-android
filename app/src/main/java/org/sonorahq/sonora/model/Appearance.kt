@@ -34,6 +34,10 @@ class Appearance(private val kept: SharedPreferences) {
     var amoled by mutableStateOf(kept.getBoolean("amoled", false))
         private set
 
+    /** Whether the screen stays on while the player is open and music plays. Lyrics keep it on in any case. */
+    var staysOn by mutableStateOf(kept.getBoolean("keep-screen-on", false))
+        private set
+
     /** How the bar with the song and the tabs is put together. */
     var bar by mutableStateOf(BarLook.entries.firstOrNull { it.name == kept.getString("bar-look", null) } ?: BarLook.Plain)
         private set
@@ -69,5 +73,10 @@ class Appearance(private val kept: SharedPreferences) {
     fun blacken(on: Boolean) {
         amoled = on
         kept.edit { putBoolean("amoled", on) }
+    }
+
+    fun keepOn(on: Boolean) {
+        staysOn = on
+        kept.edit { putBoolean("keep-screen-on", on) }
     }
 }

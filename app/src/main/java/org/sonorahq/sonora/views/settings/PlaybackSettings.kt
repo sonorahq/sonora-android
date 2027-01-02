@@ -24,6 +24,7 @@ import org.sonorahq.sonora.core.StreamFormat
 import org.sonorahq.sonora.core.StreamLevel
 import org.sonorahq.sonora.core.StreamNetwork
 import org.sonorahq.sonora.model.SettingsRoom
+import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.views.parts.CapsuleButton
 import org.sonorahq.sonora.views.parts.ChoiceRow
 import org.sonorahq.sonora.views.parts.Fields
@@ -34,10 +35,11 @@ import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.PickRow
 import org.sonorahq.sonora.views.parts.ToggleRow
 
-/** Loudness, what is left out while music plays, and how the service on show streams on either network. A switch it has no use for is not there. */
+/** Loudness, what is left out while music plays, whether the screen stays on, and how the service on show streams on either network. A switch it has no use for is not there. */
 @Composable
 internal fun PlaybackSettings() {
     val model = LocalSettings.current
+    val looks = LocalApp.current.looks
     val open = rooms()
     val set = model.preferences
     val turns: List<Triple<Int, Boolean, (Sonora, Boolean) -> Unit>> = listOfNotNull(
@@ -47,11 +49,12 @@ internal fun PlaybackSettings() {
         set.blockAi?.let { Triple(R.string.settings_skip_ai_music, it, Sonora::setBlockAi) },
     )
     SettingsPage(stringResource(R.string.settings_page_playback)) {
-        if (turns.isNotEmpty()) {
-            Panel { for ((title, on, turn) in turns) { ToggleRow(stringResource(title), on) { to -> model.change { turn(it, to) } } } }
+        Panel {
+            for ((title, on, turn) in turns) { ToggleRow(stringResource(title), on) { to -> model.change { turn(it, to) } } }
+            ToggleRow(stringResource(R.string.keep_screen_on), looks.staysOn, change = looks::keepOn)
         }
         set.stream?.let { choice ->
-            PanelHead(stringResource(R.string.settings_stream_quality), first = turns.isEmpty())
+            PanelHead(stringResource(R.string.settings_stream_quality))
             Panel {
                 val only = choice.offers.singleOrNull()
                 if (!choice.converts && only != null) return@Panel PanelRow(stringResource(only.level.title), detail = only.encoding)
@@ -64,13 +67,13 @@ internal fun PlaybackSettings() {
                 }
             }
         }
-        set.spotifyConnect?.let { SpotifyConnect(it, first = turns.isEmpty() && set.stream == null) }
+        set.spotifyConnect?.let { SpotifyConnect(it) }
     }
 }
 
 /** Whether Spotify's own apps list the phone, and the name they give it. */
 @Composable
-private fun SpotifyConnect(set: SpotifyConnectPreferences, first: Boolean) {
+private fun SpotifyConnect(set: SpotifyConnectPreferences) {
     val model = LocalSettings.current
     val focus = LocalFocusManager.current
     var name by remember(set.name) { mutableStateOf(set.name) }
@@ -79,7 +82,7 @@ private fun SpotifyConnect(set: SpotifyConnectPreferences, first: Boolean) {
         focus.clearFocus()
         model.change { it.setSpotifyConnectName(name) }
     }
-    PanelHead(stringResource(R.string.settings_group_spotify_connect), first = first)
+    PanelHead(stringResource(R.string.settings_group_spotify_connect))
     Panel {
         ToggleRow(stringResource(R.string.settings_spotify_connect), set.on, stringResource(R.string.spotify_connect_about)) { on ->
             model.change { it.setSpotifyConnect(on) }
