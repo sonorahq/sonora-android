@@ -215,12 +215,6 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             player.onChange()
         }
 
-    /** Whether there is a place besides this phone for the music to play. */
-    val hasDevices: Boolean get() = own.rows.isNotEmpty() || player.away != null || player.playback.device != null
-
-    /** Whether the full player keeps a corner for the way to the devices. Without one the menu stands beside the heart. */
-    val hasRemote: Boolean get() = own.remote || hasDevices
-
     /** Opens the list of the places the music can play. */
     fun showDevices() {
         sheet = AppSheet.Devices(player.track?.provider.takeIf { player.playback.device != null })

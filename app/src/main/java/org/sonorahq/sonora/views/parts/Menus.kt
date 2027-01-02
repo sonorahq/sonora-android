@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,7 +55,6 @@ import org.sonorahq.sonora.model.routes
 import org.sonorahq.sonora.model.songRoute
 import org.sonorahq.sonora.shell.CardSource
 import org.sonorahq.sonora.shell.LocalApp
-import org.sonorahq.sonora.views.player.showOutputs
 
 /** Closes the menu an action is in. */
 private val LocalClose = compositionLocalOf<() -> Unit> { {} }
@@ -198,13 +196,9 @@ fun TrackActions(
     }
     if (sleeps) {
         ActionLine()
-        if (app.hasDevices) Action(R.drawable.ic_monitor_speaker, stringResource(R.string.devices), run = app::showDevices)
-        // The speakers and the timer are those of this phone.
+        Action(R.drawable.ic_monitor_speaker, stringResource(R.string.devices), run = app::showDevices)
+        // The timer is that of this phone.
         if (app.player.away == null) {
-            if (app.player.playback.device == null) {
-                val context = LocalContext.current
-                Action(R.drawable.ic_speaker, stringResource(R.string.settings_group_output)) { showOutputs(context) }
-            }
             Action(R.drawable.ic_moon, stringResource(R.string.settings_sleep)) { app.sheet = AppSheet.Sleep }
         }
     }

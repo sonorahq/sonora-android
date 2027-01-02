@@ -271,9 +271,9 @@ class BarGeometry(
  * Where the parts of the full player stand, in dp. The margins and the distances are Apple Music's,
  * read off a screen of 402 by 874. The line above the cover pushes everything down and takes up most
  * of the room Apple gives the volume, and the gaps share the rest. Vertical places are middles unless
- * they say otherwise. While it is [paired] the menu stands beside the heart under the large cover too.
+ * they say otherwise.
  */
-data class PlayerLayout(val size: Size, val safeTop: Float, val safeBottom: Float, val look: BarLook, val paired: Boolean) {
+data class PlayerLayout(val size: Size, val safeTop: Float, val safeBottom: Float, val look: BarLook) {
     /** The bar as it stands open with a song in it. */
     val bottomBar: BarGeometry get() = BarGeometry(size, 0f, 1f, safeBottom, look)
 

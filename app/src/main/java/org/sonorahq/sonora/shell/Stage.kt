@@ -223,7 +223,7 @@ fun Stage(haze: HazeState) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val layout = PlayerLayout(Size(maxWidth.value, maxHeight.value), top, bottom, look, paired = !app.hasRemote)
+        val layout = PlayerLayout(Size(maxWidth.value, maxHeight.value), top, bottom, look)
         val density = LocalDensity.current.density
         val known by rememberUpdatedState(layout)
         val pose by remember { derivedStateOf { StagePose(motion.numbers(), known, shell.tab, shell.resident) } }
