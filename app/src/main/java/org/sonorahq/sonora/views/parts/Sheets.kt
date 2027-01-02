@@ -107,6 +107,7 @@ sealed interface SheetRoute {
     data class Identities(val account: KeptAccount) : SheetRoute
     data class Libraries(val account: KeptAccount) : SheetRoute
     data object Session : SheetRoute
+    data object Jam : SheetRoute
     data object OwnAccount : SheetRoute
 }
 

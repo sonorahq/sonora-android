@@ -141,8 +141,13 @@ internal fun ModeCapsule(modifier: Modifier) {
                     mode in modes, enter = fadeIn(tween(300)) + expandHorizontally(tween(300)), exit = fadeOut(tween(300)) + shrinkHorizontally(tween(300)),
                 ) { Face(mode, modes.getOrNull(near) == mode, first = mode == modes.first()) { shell.show(mode) } }
             }
-            if (app.listening.current != null) {
-                TapBox(stringResource(R.string.session), DpSize(BUTTON.dp, 46.dp), Modifier.padding(start = (STEP - BUTTON).dp), onClick = { app.sheet = AppSheet.Session }) {
+            val company = when {
+                app.listening.current != null -> R.string.session to AppSheet.Session
+                app.jams.state.jam != null -> R.string.devices_spotify_jams to AppSheet.Jam
+                else -> null
+            }
+            company?.let { (words, sheet) ->
+                TapBox(stringResource(words), DpSize(BUTTON.dp, 46.dp), Modifier.padding(start = (STEP - BUTTON).dp), onClick = { app.sheet = sheet }) {
                     Icon(R.drawable.ic_users_round_collaboration, 18.dp, playingPalette.accent)
                 }
             }
