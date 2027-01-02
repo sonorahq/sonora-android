@@ -119,6 +119,7 @@ date-just-now = Только что
 equalizer-bass = Басы
 equalizer-treble = Высокие
 equalizer-limiter = Лимитер
+equalizer-status-volume = Громкость
 menu-new-playlist = Новый плейлист
 menu-search-playlists = Поиск плейлиста
 menu-add-to-library = В избранное

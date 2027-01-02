@@ -119,6 +119,7 @@ date-just-now = Przed chwilą
 equalizer-bass = Bas
 equalizer-treble = Soprany
 equalizer-limiter = Limiter
+equalizer-status-volume = Głośność
 menu-new-playlist = Nowa playlista
 menu-search-playlists = Szukaj playlisty
 menu-add-to-library = Dodaj do ulubionych

@@ -116,6 +116,7 @@ date-just-now = Just now
 equalizer-bass = Bass
 equalizer-treble = Treble
 equalizer-limiter = Limiter
+equalizer-status-volume = Volume
 menu-new-playlist = New playlist
 menu-search-playlists = Search playlists
 menu-add-to-library = Add to Favorites

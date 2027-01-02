@@ -119,6 +119,7 @@ date-just-now = Právě teď
 equalizer-bass = Basy
 equalizer-treble = Výšky
 equalizer-limiter = Limiter
+equalizer-status-volume = Hlasitost
 menu-new-playlist = Nový playlist
 menu-search-playlists = Hledat playlist
 menu-add-to-library = Přidat do oblíbených

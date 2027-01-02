@@ -111,6 +111,7 @@ date-just-now = Vừa xong
 equalizer-bass = Âm trầm
 equalizer-treble = Âm cao
 equalizer-limiter = Bộ giới hạn
+equalizer-status-volume = Âm lượng
 menu-new-playlist = Danh sách phát mới
 menu-search-playlists = Tìm danh sách phát
 menu-add-to-library = Thêm vào Yêu thích

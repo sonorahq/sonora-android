@@ -112,6 +112,7 @@ date-just-now = 刚刚
 equalizer-bass = 低音
 equalizer-treble = 高音
 equalizer-limiter = 限幅器
+equalizer-status-volume = 音量
 menu-new-playlist = 新建播放列表
 menu-search-playlists = 搜索播放列表
 menu-add-to-library = 添加到收藏
