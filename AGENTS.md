@@ -58,8 +58,8 @@ phone, so take what a screen does from there and not how it is laid out.
   `SettingsPage` with `Panel`s. A value stands under the name of its row, and one of several is picked in a
   dialog with `PickRow`. A list has no chevrons.
 - **The playback the devices of a Sonora account share is called Sonora Remote** in every text, though its sheet is titled
-  Devices. `OwnAccount.remote` is false without an account and while the listener has it off. When no device is left to
-  show either (`AppModel.hasRemote`), the menu of the full player stands beside the heart under the large cover too.
+  Devices. `OwnAccount.remote` is false without an account and while the listener has it off. The way to the devices stays
+  in the full player either way, since its sheet also leads to the outputs of the phone.
 - **The Sonora account is offered once**, by `AccountStep` after the very first service. Whoever has been on Home before
   never sees it, which the setting `onboarded` keeps.
 - **Many actions go into a sheet, a few into a menu.** Songs, albums, playlists and artists open an
