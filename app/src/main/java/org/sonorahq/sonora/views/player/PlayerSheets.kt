@@ -118,7 +118,7 @@ private fun VolumeRow(volume: Int) {
     /** Where a finger holds the slider. */
     var held by remember { mutableStateOf<Float?>(null) }
     Panel {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = Theme.inset, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Icon(R.drawable.ic_volume_2, 24.dp, Theme.muted)
             Slider(
                 held ?: volume.toFloat(),
