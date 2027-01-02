@@ -90,6 +90,7 @@ class OwnAccount(private val core: Sonora, private val context: Context, private
         })
         account = core.sonoraAccount()
         rows = core.deviceRows()
+        core.tellPhoneName(phone())
     }
 
     /** Reads anew where the music can play. */

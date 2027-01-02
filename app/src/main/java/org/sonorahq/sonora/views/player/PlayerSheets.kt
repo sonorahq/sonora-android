@@ -3,26 +3,33 @@ package org.sonorahq.sonora.views.player
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.sonorahq.sonora.R
@@ -31,11 +38,14 @@ import org.sonorahq.sonora.core.DeviceRow
 import org.sonorahq.sonora.core.DeviceWatcher
 import org.sonorahq.sonora.core.PlaybackDevice
 import org.sonorahq.sonora.core.SleepTimer
+import org.sonorahq.sonora.look.Haptic
 import org.sonorahq.sonora.look.Icon
 import org.sonorahq.sonora.look.RowShape
 import org.sonorahq.sonora.look.Theme
 import org.sonorahq.sonora.look.Type
+import org.sonorahq.sonora.look.pressable
 import org.sonorahq.sonora.look.rowPressable
+import org.sonorahq.sonora.model.VolumeSteps
 import org.sonorahq.sonora.model.attempt
 import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.shell.playingPalette
@@ -47,6 +57,7 @@ import org.sonorahq.sonora.views.parts.Panel
 import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.icon
+import org.sonorahq.sonora.views.parts.sliderColours
 
 /** Stops the music after a while or once the song is over, and says what is left until then. */
 @Composable
@@ -93,7 +104,57 @@ fun DeviceSheet(denied: String?) {
                 }
             }
             if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
+            val away = app.player.away
+            val volume = away?.volume?.toInt()
+            if (away != null && volume != null) VolumeRow(away.id, volume)
             if (denied != null) ServiceDevices(denied)
+        }
+    }
+}
+
+/** How loud the device on show is, set in steps of five percent with a tick at each one. */
+@Composable
+private fun VolumeRow(deviceId: Long, volume: Int) {
+    val player = LocalApp.current.player
+    val view = LocalView.current
+    var held by remember(deviceId) { mutableStateOf<Float?>(null) }
+    var lastStep by remember(deviceId) { mutableIntStateOf(volume) }
+    val shown = held ?: volume.toFloat()
+    fun step(value: Float): Int = ((value / VolumeSteps.SIZE).roundToInt() * VolumeSteps.SIZE).coerceIn(0, 100)
+    Panel {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Theme.inset, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                R.drawable.ic_speaker,
+                20.dp,
+                Theme.muted,
+                Modifier.alpha(if (volume == 0) 0.4f else 1f).pressable(0.9f) {
+                    Haptic.tap(view)
+                    player.muteAway(volume > 0)
+                },
+            )
+            Slider(
+                shown,
+                {
+                    held = it
+                    val stepped = step(it)
+                    if (stepped != lastStep) {
+                        lastStep = stepped
+                        Haptic.tick(view)
+                        player.setAwayVolume(stepped)
+                    }
+                },
+                Modifier.weight(1f),
+                valueRange = 0f..100f,
+                onValueChangeFinished = {
+                    held?.let { player.setAwayVolume(step(it)) }
+                    held = null
+                },
+                colors = sliderColours(),
+            )
         }
     }
 }

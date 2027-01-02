@@ -583,6 +583,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         )
         LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
+        is LinkAnswer.Jam -> {}
     }
 
     private fun show(item: Item) {

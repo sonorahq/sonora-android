@@ -117,6 +117,8 @@ fun QueuePane() = BoxWithConstraints {
     val reasons = upcoming.map(Queued::reason).toSet()
     // An older app on another device does not let this phone switch what follows its queue.
     val switch = player.away?.switchesAutoplay != false
+    // A device of a service's own network only accepts songs at the end of its queue.
+    val canEdit = player.away?.editsQueue != false
     val tall = pitch * upcoming.size + (if (switch) pitch + SwitchGap else 0.dp) + with(pixels) { reasons.sumOf { heads[it] ?: 0 }.toDp() }
     val room = (maxHeight - Brow - Foot - tall).coerceAtLeast(0.dp)
 
@@ -137,12 +139,16 @@ fun QueuePane() = BoxWithConstraints {
             if (songs.isEmpty()) continue
             item(key = "head-$reason") { Head(reason, queue.source?.name.orEmpty(), clears = reason == upcoming.first().reason, Modifier.animateItem().onSizeChanged { heads[reason] = it.height }) }
             items(songs, key = { it.value.uid }) { (index, song) ->
-                QueueRow(
-                    song,
-                    (if (!reorder.busy) Modifier.animateItem() else Modifier).carried(reorder, song.uid, index, inset = Inset),
-                    moveUp = if (index > 0) ({ player.moveUpcoming(index, index - 1) }) else null,
-                    moveDown = if (index < upcoming.lastIndex) ({ player.moveUpcoming(index, index + 2) }) else null,
-                ) { Grip(reorder, song.uid, index, upcoming.size, DpSize(Gutter + 24.dp, Theme.pitch), move = ::move) }
+                if (canEdit) {
+                    QueueRow(
+                        song,
+                        (if (!reorder.busy) Modifier.animateItem() else Modifier).carried(reorder, song.uid, index, inset = Inset),
+                        moveUp = if (index > 0) ({ player.moveUpcoming(index, index - 1) }) else null,
+                        moveDown = if (index < upcoming.lastIndex) ({ player.moveUpcoming(index, index + 2) }) else null,
+                    ) { Grip(reorder, song.uid, index, upcoming.size, DpSize(Gutter + 24.dp, Theme.pitch), move = ::move) }
+                } else {
+                    QueueRow(song, Modifier.animateItem())
+                }
             }
         }
         item(key = "room") { Spacer(Modifier.height(room)) }
