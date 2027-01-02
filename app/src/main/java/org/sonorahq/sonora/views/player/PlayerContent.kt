@@ -141,7 +141,8 @@ fun PlayerContent(layout: PlayerLayout, lyrics: State<LyricsPage>, pose: () -> S
     val waved = track != null && waveless != track.key && app.features(track).waveform
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = pose().content }) {
         if (app.spectrum.enabled && shell.mode != PlayerMode.Queue) {
-            PlayerSpectrum(layout, pose, Modifier.align(Alignment.BottomCenter))
+            val remote = app.player.away != null || app.player.playback.device != null
+            PlayerSpectrum(layout, pose, Modifier.align(if (remote) Alignment.TopCenter else Alignment.BottomCenter), inverted = remote)
         }
         Box(
             Modifier
