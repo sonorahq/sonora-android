@@ -177,7 +177,11 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         player = Player(core, images, looks, scope)
         listening = Sessions(core)
         listening.say = ::say
-        images.strange = { address -> listening.current?.members.orEmpty().any { !it.you && it.image == address } }
+        images.strange = { address ->
+            listening.current?.members.orEmpty().any { !it.you && it.image == address } ||
+                connect.state.jam?.members.orEmpty().any { !it.you && it.image == address } ||
+                connect.state.invite?.jam?.members.orEmpty().any { !it.you && it.image == address }
+        }
         events.player = player
         events.sessions = listening
         events.onFollow = ::choose
@@ -596,7 +600,10 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             Words(R.string.toast_link_sign_in, answer.service),
             services.firstOrNull { it.name == answer.service }?.slug.orEmpty(),
         )
-        is LinkAnswer.Jam -> Unit
+        is LinkAnswer.Jam -> {
+            connect.peekJam(answer.link)
+            showDevices()
+        }
         LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
     }

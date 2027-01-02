@@ -70,11 +70,31 @@ class ConnectModel(private val core: Sonora, context: Context, private val scope
     /** Names this phone in Spotify, where an empty [name] leaves it the name of the phone. */
     fun setCustomName(name: String) = core.setSpotifyConnectName(name)
 
-    /** Says what went wrong, for what is worth a word of its own. What a Jam does is not of this app yet. */
+    /** Starts a Jam of this account, or resumes the one it hosts. */
+    fun startJam() = core.startJam()
+
+    /** Reads the Jam [link] names without joining it, so the listener can be asked first. */
+    fun peekJam(link: String) = core.peekJam(link.trim())
+
+    /** Joins the Jam [link] names. */
+    fun joinJam(link: String) = core.joinJam(link.trim())
+
+    /** Leaves the Jam this account hosts, ending it, or the one it was invited to. */
+    fun leaveJam() = core.leaveJam()
+
+    /** Removes the member of [memberId] from the Jam this account hosts. */
+    fun kickMember(memberId: String) = core.kickJamMember(memberId)
+
+    /** Puts away the Jam a link named, which this account does not join. */
+    fun dismissInvite() = core.dismissJamInvite()
+
+    /** Says what went wrong, for what is worth a word of its own. */
     private fun tell(notice: ConnectNotice) {
         when (notice) {
             ConnectNotice.TRANSFER_FAILED -> say(Words(R.string.spotify_connect_transfer_failed))
-            else -> Unit
+            ConnectNotice.JAM_FAILED -> say(Words(R.string.toast_jam_failed))
+            ConnectNotice.JAM_LEAVE_FAILED -> say(Words(R.string.toast_jam_leave_failed))
+            ConnectNotice.JAM_NEEDS_CONNECT -> say(Words(R.string.toast_jam_needs_connect))
         }
     }
 
@@ -95,6 +115,14 @@ class ConnectModel(private val core: Sonora, context: Context, private val scope
 
 /** The volume of a device in percent, where the slider of its row was let go. */
 fun stepConnectVolume(percent: Float): Int = ((percent / 5f).roundToInt() * 5).coerceIn(0, 100)
+
+/**
+ * The trimmed invite [input], when it reads as a Spotify Jam link, or null for anything else. Only what Spotify and
+ * Sonora hand out counts: a social session of the web player, a `spotify.link` short link, or a Sessions invite.
+ */
+fun normalizeJamLink(input: String): String? = input.trim().takeIf {
+    it.isNotEmpty() && (it.contains("spotify.link/") || it.contains("socialsession/") || it.contains("sessions/join/"))
+}
 
 /** What the listener calls this phone, or else its make. */
 private fun phoneName(context: Context): String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null }
