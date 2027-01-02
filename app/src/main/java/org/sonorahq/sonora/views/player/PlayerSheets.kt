@@ -85,7 +85,7 @@ fun SleepSheet() {
 
 /**
  * Every place the music can play: the speaker or the headphones of this phone, the listener's other devices, and for an
- * account whose service [denied] it playback in Sonora also what it plays on instead.
+ * account whose service [denied] it playback in Sonora also what it plays on instead. Last come the ways to listen together.
  */
 @Composable
 fun DeviceSheet(denied: String?) {
@@ -108,8 +108,11 @@ fun DeviceSheet(denied: String?) {
             if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
             app.player.away?.let { away -> away.volume?.let { key(away.id) { VolumeRow(it.toInt()) } } }
             if (denied != null) ServiceDevices(denied)
-            if (app.jams.state.available) {
-                Panel { LinkRow(stringResource(R.string.devices_spotify_jams), R.drawable.ic_users_round_collaboration) { sheet.open(SheetRoute.Jam) } }
+            Panel {
+                LinkRow(stringResource(R.string.player_sessions), R.drawable.ic_users_round_collaboration) { sheet.open(SheetRoute.Session) }
+                if (app.jams.state.available) {
+                    LinkRow(stringResource(R.string.devices_spotify_jams), R.drawable.ic_users_round_collaboration) { sheet.open(SheetRoute.Jam) }
+                }
             }
         }
     }
