@@ -407,11 +407,12 @@ private fun Scrubber(waved: Boolean, modifier: Modifier) {
     }
 }
 
-/** Names the other device the music plays on. The seek bar answers a finger on it. */
+/** Names the other device the music plays on and leads to the list of them. A finger that moves on it drags the seek bar. */
 @Composable
 private fun AwayName(modifier: Modifier) {
-    val away = LocalApp.current.player.away ?: return
-    Line(stringResource(R.string.playing_on, away.name), Type.bodySmall, playingPalette.accent, modifier)
+    val app = LocalApp.current
+    val away = app.player.away ?: return
+    Line(stringResource(R.string.playing_on, away.name), Type.bodySmall, playingPalette.accent, modifier.pressable(0.97f, onClick = app::showDevices))
 }
 
 @Composable

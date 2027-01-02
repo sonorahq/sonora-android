@@ -132,7 +132,7 @@ class SystemMedia(private val context: Context, private val app: AppModel) {
         .build()
     private val deck: Deck = Deck(player, { app.front }, ::route, { SharedCovers.uri(context, it) }, tree::play)
 
-    /** The devices of the Sonora account in the system's list of outputs, which Android has since version 11. */
+    /** The other devices of the listener in the system's list of outputs, which Android has since version 11. */
     val routes: SystemRoutes? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) SystemRoutes(context, app) { deck.refresh() } else null
 
     /** Headphones that were unplugged or walked away with must not leave the music on the speaker. */

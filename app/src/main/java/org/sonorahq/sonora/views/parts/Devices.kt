@@ -44,9 +44,7 @@ fun DevicesButton(size: DpSize, glyph: Dp, modifier: Modifier = Modifier, lit: B
         away != null -> stringResource(R.string.playing_on, away.name)
         else -> stringResource(R.string.this_phone)
     }
-    // A device of the service itself has nothing to do with Sonora Remote.
-    val words = stringResource(if (app.own.remote) R.string.sonora_remote else R.string.devices)
-    TapBox(words, size, modifier.semantics { stateDescription = state }, onClick = app::showDevices) {
+    TapBox(stringResource(R.string.devices), size, modifier.semantics { stateDescription = state }, onClick = app::showDevices) {
         if (connecting) {
             Connecting(glyph)
         } else {

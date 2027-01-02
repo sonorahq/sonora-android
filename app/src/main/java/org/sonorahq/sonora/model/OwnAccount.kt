@@ -50,7 +50,10 @@ class OwnAccount(private val core: Sonora, private val context: Context, private
     /** Called when the history holds other plays, with whether anybody is still signed in. */
     var onPlays: (signedIn: Boolean) -> Unit = {}
 
-    /** Where the music can play, this phone first. Empty while no other app of the listener is connected. */
+    /**
+     * Where the music can play, this phone first: the listener's other Sonora apps and the devices of their services, such as
+     * those of Spotify Connect, which need no Sonora account. Empty while there is no other.
+     */
     var rows by mutableStateOf(emptyList<DeviceRow>())
         private set
 
@@ -88,6 +91,7 @@ class OwnAccount(private val core: Sonora, private val context: Context, private
                 scope.launch { loudness.set(percent.toInt()) }
             }
         })
+        core.tellPhoneName(phone())
         account = core.sonoraAccount()
         rows = core.deviceRows()
     }

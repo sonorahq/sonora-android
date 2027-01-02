@@ -207,7 +207,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
         widgets.show(active?.slug)
     }
 
-    /** Whether the app is on screen. Only then does the Sonora account tell at once what the other devices do, and the system shows what plays there. */
+    /** Whether the app is on screen. Only then does the phone hear at once what the other devices do, and the system shows what plays there. */
     var front = false
         set(value) {
             field = value
@@ -295,8 +295,8 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             is Problem.Unsubscribed -> offer(words, ToastAction(R.string.toast_plan_upgrade) { visit(problem.upgrade) })
             Problem.Denied -> sheet = AppSheet.Devices(slug)
             is Problem.DeviceLost -> {
-                // Spotify has devices of its own, which only its part of the list shows.
-                val ours = own.remote && (own.rows.any { it.id != null && it.name == problem.device } || slug.substringBefore('-') != "spotify")
+                // Spotify has devices of its own, which only its part of the list shows to an account that may not play here.
+                val ours = own.rows.any { it.id != null && it.name == problem.device } || own.remote && slug.substringBefore('-') != "spotify"
                 offer(words, ToastAction(R.string.devices) { sheet = AppSheet.Devices(slug.takeIf { !ours }) })
             }
             Problem.Gated -> offerSignIn(words, slug)
@@ -581,7 +581,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             Words(R.string.toast_link_sign_in, answer.service),
             services.firstOrNull { it.name == answer.service }?.slug.orEmpty(),
         )
-        LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
+        LinkAnswer.Nowhere, is LinkAnswer.Jam -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
     }
 

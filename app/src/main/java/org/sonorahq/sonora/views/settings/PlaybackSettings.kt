@@ -1,21 +1,35 @@
 package org.sonorahq.sonora.views.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import org.sonorahq.sonora.R
 import org.sonorahq.sonora.core.Sonora
+import org.sonorahq.sonora.core.SpotifyConnectPreferences
 import org.sonorahq.sonora.core.StreamAsk
 import org.sonorahq.sonora.core.StreamChoice
 import org.sonorahq.sonora.core.StreamFormat
 import org.sonorahq.sonora.core.StreamLevel
 import org.sonorahq.sonora.core.StreamNetwork
 import org.sonorahq.sonora.model.SettingsRoom
+import org.sonorahq.sonora.views.parts.CapsuleButton
 import org.sonorahq.sonora.views.parts.ChoiceRow
+import org.sonorahq.sonora.views.parts.Fields
 import org.sonorahq.sonora.views.parts.LinkRow
 import org.sonorahq.sonora.views.parts.Panel
+import org.sonorahq.sonora.views.parts.PanelField
 import org.sonorahq.sonora.views.parts.PanelRow
 import org.sonorahq.sonora.views.parts.PickRow
 import org.sonorahq.sonora.views.parts.ToggleRow
@@ -50,6 +64,31 @@ internal fun PlaybackSettings() {
                 }
             }
         }
+        set.spotifyConnect?.let { SpotifyConnect(it, first = turns.isEmpty() && set.stream == null) }
+    }
+}
+
+/** Whether Spotify's own apps list the phone, and the name they give it. */
+@Composable
+private fun SpotifyConnect(set: SpotifyConnectPreferences, first: Boolean) {
+    val model = LocalSettings.current
+    val focus = LocalFocusManager.current
+    var name by remember(set.name) { mutableStateOf(set.name) }
+    val changed = name.trim() != set.name
+    val save = {
+        focus.clearFocus()
+        model.change { it.setSpotifyConnectName(name) }
+    }
+    PanelHead(stringResource(R.string.settings_group_spotify_connect), first = first)
+    Panel {
+        ToggleRow(stringResource(R.string.settings_spotify_connect), set.on, stringResource(R.string.spotify_connect_about)) { on ->
+            model.change { it.setSpotifyConnect(on) }
+        }
+    }
+    if (!set.on) return
+    Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
+        Fields { PanelField(name, { name = it }, stringResource(R.string.settings_spotify_connect_name), action = ImeAction.Done, onDone = save) }
+        CapsuleButton(stringResource(R.string.common_save), filled = changed, enabled = changed, action = save)
     }
 }
 

@@ -117,6 +117,8 @@ fun QueuePane() = BoxWithConstraints {
     val reasons = upcoming.map(Queued::reason).toSet()
     // An older app on another device does not let this phone switch what follows its queue.
     val switch = player.away?.switchesAutoplay != false
+    // The devices of a service take a song at the end of their queue and no other change to it.
+    val edits = player.away?.editsQueue != false
     val tall = pitch * upcoming.size + (if (switch) pitch + SwitchGap else 0.dp) + with(pixels) { reasons.sumOf { heads[it] ?: 0 }.toDp() }
     val room = (maxHeight - Brow - Foot - tall).coerceAtLeast(0.dp)
 
@@ -135,14 +137,15 @@ fun QueuePane() = BoxWithConstraints {
             if (reason == QueuedAs.SIMILAR && switch) item(key = "autoplay") { AutoplayRow(Modifier.animateItem()) }
             val songs = upcoming.withIndex().filter { it.value.reason == reason }
             if (songs.isEmpty()) continue
-            item(key = "head-$reason") { Head(reason, queue.source?.name.orEmpty(), clears = reason == upcoming.first().reason, Modifier.animateItem().onSizeChanged { heads[reason] = it.height }) }
+            item(key = "head-$reason") { Head(reason, queue.source?.name.orEmpty(), clears = edits && reason == upcoming.first().reason, Modifier.animateItem().onSizeChanged { heads[reason] = it.height }) }
             items(songs, key = { it.value.uid }) { (index, song) ->
                 QueueRow(
                     song,
                     (if (!reorder.busy) Modifier.animateItem() else Modifier).carried(reorder, song.uid, index, inset = Inset),
-                    moveUp = if (index > 0) ({ player.moveUpcoming(index, index - 1) }) else null,
-                    moveDown = if (index < upcoming.lastIndex) ({ player.moveUpcoming(index, index + 2) }) else null,
-                ) { Grip(reorder, song.uid, index, upcoming.size, DpSize(Gutter + 24.dp, Theme.pitch), move = ::move) }
+                    moveUp = if (edits && index > 0) ({ player.moveUpcoming(index, index - 1) }) else null,
+                    moveDown = if (edits && index < upcoming.lastIndex) ({ player.moveUpcoming(index, index + 2) }) else null,
+                    end = if (edits) ({ Grip(reorder, song.uid, index, upcoming.size, DpSize(Gutter + 24.dp, Theme.pitch), move = ::move) }) else null,
+                )
             }
         }
         item(key = "room") { Spacer(Modifier.height(room)) }

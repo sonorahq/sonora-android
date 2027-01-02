@@ -18,7 +18,7 @@ import org.sonorahq.sonora.core.DeviceRow
 import org.sonorahq.sonora.core.PlaybackDeviceKind
 
 /**
- * Puts the devices of the listener's Sonora account into the list of outputs Android opens from its media controls.
+ * Puts the listener's other devices into the list of outputs Android opens from its media controls.
  * What the listener picks there moves the music, and music that moved in the app is shown there. [changed] is called
  * when [session] is another one.
  */
@@ -133,7 +133,7 @@ class SystemRoutes(private val context: Context, private val app: AppModel, priv
         seek()
     }
 
-    /** Lets the system start the service once the listener has other devices, and not without Sonora Remote. */
+    /** Lets the system start the service once the listener has other devices. Those of Sonora Remote are expected back. */
     private fun admit() {
         val wanted = others.isNotEmpty() || opened && app.own.remote
         if (wanted == opened) return
@@ -265,7 +265,7 @@ private val PlaybackDeviceKind.type: Int
         else -> MediaRoute2Info.TYPE_UNKNOWN
     }
 
-/** Answers the system about the devices of the Sonora account. Only the system may bind to it, which the manifest sees to. */
+/** Answers the system about the listener's other devices. Only the system may bind to it, which the manifest sees to. */
 @RequiresApi(Build.VERSION_CODES.R)
 class RouteService : MediaRoute2ProviderService() {
     private val routes: SystemRoutes? get() = (application as SonoraApplication).media.routes
