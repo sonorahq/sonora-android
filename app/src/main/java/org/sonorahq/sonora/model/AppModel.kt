@@ -581,7 +581,7 @@ class AppModel(val context: Context, val scope: CoroutineScope) {
             Words(R.string.toast_link_sign_in, answer.service),
             services.firstOrNull { it.name == answer.service }?.slug.orEmpty(),
         )
-        LinkAnswer.Nowhere -> say(Words(R.string.toast_link_unreadable))
+        LinkAnswer.Nowhere, is LinkAnswer.Jam -> say(Words(R.string.toast_link_unreadable))
         LinkAnswer.Bare -> {}
     }
 
