@@ -3,6 +3,7 @@ package org.sonorahq.sonora.views.signin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -22,6 +23,7 @@ import org.sonorahq.sonora.core.SonoraAccount
 import org.sonorahq.sonora.model.OwnAccount
 import org.sonorahq.sonora.shell.LocalApp
 import org.sonorahq.sonora.views.parts.CapsuleButton
+import org.sonorahq.sonora.views.parts.CodeSlots
 import org.sonorahq.sonora.views.parts.FailureNote
 import org.sonorahq.sonora.views.parts.Fields
 import org.sonorahq.sonora.views.parts.LinkRow
@@ -34,6 +36,9 @@ import org.sonorahq.sonora.views.parts.Question
 import org.sonorahq.sonora.views.parts.StackPage
 import org.sonorahq.sonora.views.parts.Steps
 import org.sonorahq.sonora.views.parts.ToggleRow
+
+/** The number of characters in a Sonora sign-in code. */
+private const val CODE_LENGTH = 8
 
 /** How far the listener is with their Sonora account. */
 private sealed interface Step {
@@ -121,14 +126,18 @@ private fun EmailForm(own: OwnAccount) {
 
 @Composable
 private fun CodeForm(own: OwnAccount, sent: OwnAccount.Sent) {
-    var code by rememberSaveable { mutableStateOf("") }
-    val enter = { if (code.isNotBlank()) own.enter(code) }
+    val entry = rememberTextFieldState()
+    val code = entry.text.toString()
+    val whole = code.length == CODE_LENGTH
+    val enter = { if (whole && !own.busy) own.enter(code.uppercase()) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         PanelNote(stringResource(R.string.account_code_sent, sent.email))
         own.failure?.let { FailureNote(stringResource(it)) }
         // Codes are in Latin letters, and this is the type for which every keyboard shows them.
-        Fields { PanelField(code, { code = it }, stringResource(R.string.account_code), keyboard = KeyboardType.Email, action = ImeAction.Go, onDone = enter) }
-        CapsuleButton(stringResource(R.string.settings_provider_sign_in), busy = own.busy, enabled = code.isNotBlank(), action = enter)
+        CodeSlots(entry, CODE_LENGTH, stringResource(R.string.account_code), KeyboardType.Email, enter) {
+            it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9'
+        }
+        CapsuleButton(stringResource(R.string.settings_provider_sign_in), busy = own.busy, enabled = whole, action = enter)
         CapsuleButton(stringResource(R.string.account_other_email), filled = false, action = own::restart)
     }
 }
