@@ -159,7 +159,7 @@ fun PlayerContent(layout: PlayerLayout, lyrics: State<LyricsPage>, pose: () -> S
             val over by remember { derivedStateOf { pose().source > 0f } }
             if (over || shell.mode == PlayerMode.Cover) {
                 SourceLine(layout, pose)
-                if (!layout.paired) Corners(Modifier.offset(y = (layout.source - 14).dp).graphicsLayer { alpha = pose().source })
+                Corners(Modifier.offset(y = (layout.source - 14).dp).graphicsLayer { alpha = pose().source })
             }
             Heading(layout, beside = false, Modifier.stands { pose().large })
             Heading(layout, beside = true, Modifier.stands { pose().small })
@@ -231,8 +231,8 @@ private fun Heading(layout: PlayerLayout, beside: Boolean, modifier: Modifier) {
     val middle = if (beside) layout.cornerCover.center.y else layout.title + PlayerLayout.LINES_LARGE / 2
     val track = app.player.track
     val likes = track != null && app.library.canLike(track)
-    // The first glyph begins 61 from the edge of the screen, and further in with each one more. Under the large cover there is the heart alone, unless the menu stands beside it there too.
-    val aids = (if (beside || layout.paired) 1 else 0) + (if (likes) 1 else 0)
+    // The first glyph begins 61 from the edge of the screen, and further in with each one more. Under the large cover there is the heart alone.
+    val aids = (if (beside) 1 else 0) + (if (likes) 1 else 0)
     val room = layout.size.width - left - if (aids == 0) PlayerLayout.MARGIN else 61 + PlayerLayout.AID * (aids - 1) + 24
     // Only the heading in sight runs, and only once the player rests.
     val runs = shell.covered && beside == (shell.mode != PlayerMode.Cover)
@@ -278,7 +278,7 @@ private fun Corners(modifier: Modifier) {
     }
 }
 
-/** The heart, which goes up and down with the name of the playing song. It makes room for the menu beside the small cover, and in a paired layout under the large one too. */
+/** The heart, which goes up and down with the name of the playing song. It makes room for the menu beside the small cover. */
 @Composable
 private fun Aids(layout: PlayerLayout, pose: () -> StagePose) {
     val app = LocalApp.current

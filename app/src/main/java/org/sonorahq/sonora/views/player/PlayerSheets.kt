@@ -72,24 +72,25 @@ fun SleepSheet() {
 }
 
 /**
- * Every place the music can play: this phone's own speakers and headphones, the listener's other apps, and for an
- * account whose service [denied] it playback in Sonora also what it plays on instead. The sheet stands even when
- * only the phone's own output is left.
+ * Every place the music can play: the speaker or the headphones of this phone, the listener's other devices, and for an
+ * account whose service [denied] it playback in Sonora also what it plays on instead.
  */
 @Composable
 fun DeviceSheet(denied: String?) {
-    val rows = LocalApp.current.own.rows
+    val app = LocalApp.current
     val context = LocalContext.current
-    val outputName = rememberActiveOutputName(stringResource(R.string.this_phone))
+    val rows = app.own.rows
     StackPage(stringResource(R.string.devices)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Panel {
-                PanelRow(
-                    stringResource(R.string.settings_group_output),
-                    Modifier.rowPressable { showOutputs(context) },
-                    outputName,
-                    icon = R.drawable.ic_speaker,
-                )
+            // The speakers are those of this phone.
+            if (app.player.away == null && app.player.playback.device == null) {
+                val output = rememberOutput(stringResource(R.string.this_phone))
+                Panel {
+                    PanelRow(
+                        stringResource(R.string.settings_group_output), Modifier.rowPressable { showOutputs(context) }, output,
+                        R.drawable.ic_speaker,
+                    )
+                }
             }
             if (rows.isNotEmpty()) Panel(Modifier.selectableGroup()) { for (row in rows) key(row.id) { OwnDevice(row) } }
             if (denied != null) ServiceDevices(denied)
@@ -142,7 +143,6 @@ private fun ServiceDevices(provider: String) {
     val service = app.serviceName(provider)
     val spotify = remember { context.packageManager.getLaunchIntentForPackage("com.spotify.music") }
     DisposableEffect(provider) {
-        // A service that knows no device of the account leaves this part of the sheet empty; the sheet itself stays.
         app.core.followDevices(provider, object : DeviceWatcher {
             override fun devices(found: List<PlaybackDevice>) {
                 scope.launch { devices = found }

@@ -223,8 +223,7 @@ fun Stage(haze: HazeState) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The corners keep their places for the devices and the menu whatever else there is, so the menu never moves.
-        val layout = PlayerLayout(Size(maxWidth.value, maxHeight.value), top, bottom, look, paired = false)
+        val layout = PlayerLayout(Size(maxWidth.value, maxHeight.value), top, bottom, look)
         val density = LocalDensity.current.density
         val known by rememberUpdatedState(layout)
         val pose by remember { derivedStateOf { StagePose(motion.numbers(), known, shell.tab, shell.resident) } }

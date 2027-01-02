@@ -146,8 +146,8 @@ class StagePose(numbers: StageNumbers, val layout: PlayerLayout, tab: TabID, res
         val across = PlayerLayout.CORNER_ART + 13f
         large = Shown(1 - segment(corner, 0f, 0.3f), Offset(across * corner, middle - layout.title - half))
         small = Shown(segment(corner, 0.65f, 1f), Offset(across * (corner - 1) + pushed.x, middle - layout.cornerCover.center.y))
-        aids = Offset(-PlayerLayout.AID * if (layout.paired) 1f else corner, middle)
-        menu = if (layout.paired) 1f else small.light
+        aids = Offset(-PlayerLayout.AID * corner, middle)
+        menu = small.light
 
         val aside = numbers[StageNumber.Aside]
         controls = Shown(1 - aside, Offset(0f, if (Calm.on) 0f else 24 * aside))
