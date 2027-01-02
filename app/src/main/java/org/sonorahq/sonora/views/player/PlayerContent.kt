@@ -273,7 +273,7 @@ private fun Corners(modifier: Modifier) {
     val app = LocalApp.current
     val track = app.player.track ?: return
     Box(modifier.fillMaxWidth().padding(horizontal = PlayerLayout.AID_MARGIN.dp)) {
-        if (app.hasDevices) DevicesButton(Aid, 22.dp)
+        DevicesButton(Aid, 22.dp)
         MenuButton(track, Modifier.align(Alignment.TopEnd))
     }
 }
