@@ -52,7 +52,7 @@ Stream from your favorite services and your own server in one **native** app.
 
 ## Installation
 
-Sonora needs Android 8 or later on an ARM64 device.
+Sonora needs Android 8 or later. It runs on ARM and x86 devices, 64-bit and 32-bit.
 
 ### Obtainium
 
@@ -75,9 +75,13 @@ part of the main F-Droid catalog.
 
 ### APK
 
-Download the APK from the [latest release](https://github.com/sonorahq/sonora-android/releases/latest) and open it. Sonora
-does not check for updates itself. To update, install the newer APK over the current one. Your accounts and settings are
-kept.
+Download `app-arm64-v8a-release.apk` from the [latest release](https://github.com/sonorahq/sonora-android/releases/latest)
+and open it. If Android says the app is not compatible with your phone, take `app-armeabi-v7a-release.apk` instead. Some
+phones, such as the Samsung Galaxy A13, run a 32-bit Android and need that one. `app-x86_64-release.apk` and
+`app-x86-release.apk` are for Chromebooks, Waydroid and emulators.
+
+Sonora does not check for updates itself. To update, install the newer APK over the current one. Your accounts and
+settings are kept.
 
 ### Unverified developer warning
 
@@ -99,7 +103,7 @@ Releases are signed with the certificate that has this SHA-256 fingerprint:
 CE:C7:CE:7B:6A:CB:F8:D4:23:BA:AB:91:AA:C2:A8:02:BE:D9:E2:2F:E0:1C:15:2A:49:24:58:E8:06:A3:F3:C9
 ```
 
-To check it, run `apksigner verify --print-certs app-release.apk`.
+To check it, run `apksigner verify --print-certs app-arm64-v8a-release.apk`.
 
 ## Privacy
 
