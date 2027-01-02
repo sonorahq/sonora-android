@@ -145,6 +145,10 @@ internal fun ModeCapsule(modifier: Modifier) {
                 TapBox(stringResource(R.string.session), DpSize(BUTTON.dp, 46.dp), Modifier.padding(start = (STEP - BUTTON).dp), onClick = { app.sheet = AppSheet.Session }) {
                     Icon(R.drawable.ic_users_round_collaboration, 18.dp, playingPalette.accent)
                 }
+            } else if (app.jam.state.jam != null) {
+                TapBox(stringResource(R.string.devices_spotify_jams), DpSize(BUTTON.dp, 46.dp), Modifier.padding(start = (STEP - BUTTON).dp), onClick = app::showDevices) {
+                    Icon(R.drawable.ic_users_round_collaboration, 18.dp, playingPalette.accent)
+                }
             }
         }
     }
