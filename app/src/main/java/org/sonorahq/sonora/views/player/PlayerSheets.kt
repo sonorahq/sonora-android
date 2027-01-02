@@ -151,9 +151,11 @@ private fun ServiceDevices(provider: String) {
         onDispose { app.core.leaveDevices(provider) }
     }
     if (chosen == null) Text(stringResource(R.string.device_reason, service), style = Type.bodyMedium, color = Theme.body)
-    if (devices.isNotEmpty()) {
+    // Those the list above has already are left out.
+    val others = devices.filter { device -> app.own.rows.none { it.name == device.name && it.kind == device.kind } }
+    if (others.isNotEmpty()) {
         Panel {
-            for (device in devices) {
+            for (device in others) {
                 val plays = device.id == chosen?.id
                 PanelRow(device.name, icon = device.kind.icon, modifier = Modifier.rowPressable {
                     if (!plays || !app.player.wantsPlay) app.player.playOn(provider, device)

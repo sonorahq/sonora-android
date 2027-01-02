@@ -36,7 +36,7 @@ val LocalSettings = compositionLocalOf<SettingsModel> { error("no settings") }
 
 /** Whether anything about the playback can be set. */
 private val Preferences.shapesPlayback: Boolean
-    get() = normalisation != null || gapless != null || sponsorblock != null || blockAi != null || stream != null
+    get() = normalisation != null || gapless != null || sponsorblock != null || blockAi != null || stream != null || spotifyConnect != null
 
 /** The page a route of the settings leads to. */
 @Composable
