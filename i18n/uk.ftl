@@ -752,6 +752,7 @@ widget-playing = Поточна пісня та те, що ви слухали �
 widget-picks = Вмикайте музику, дібрану для вас.
 amoled = Чорний AMOLED
 amoled-detail = Чисто чорний фон у темній темі
+keep-screen-on = Не вимикати екран у плеєрі
 add-service = Додати сервіс
 sign-in-server = Не вдалося з’єднатися із сервером. Перевірте адресу
 sign-out-of = Вийти з { $name }?

@@ -708,6 +708,7 @@ widget-playing = The current song and what you played before it.
 widget-picks = Play music recommended for you.
 amoled = AMOLED black
 amoled-detail = Use pure black in the dark theme
+keep-screen-on = Keep the screen on in the player
 add-service = Add a service
 sign-in-server = Could not reach the server. Check the address
 sign-out-of = Sign out of { $name }?

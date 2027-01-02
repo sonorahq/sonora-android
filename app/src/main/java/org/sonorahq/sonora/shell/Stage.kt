@@ -210,7 +210,7 @@ fun Stage(haze: HazeState) {
         onPauseOrDispose { senses?.removeTouchExplorationStateChangeListener(told) }
     }
     val view = LocalView.current
-    val awake = shell.reading && player.isPlaying
+    val awake = (shell.reading || app.looks.staysOn && shell.covering) && player.isPlaying
     LaunchedEffect(awake) { view.keepScreenOn = awake }
 
     val look = app.looks.bar

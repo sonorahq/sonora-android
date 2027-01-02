@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.sonorahq.sonora.BuildConfig
 import org.sonorahq.sonora.R
-import org.sonorahq.sonora.core.Preferences
 import org.sonorahq.sonora.look.LocalUnseen
 import org.sonorahq.sonora.look.Theme
 import org.sonorahq.sonora.look.Type
@@ -33,10 +32,6 @@ import org.sonorahq.sonora.views.parts.Panel
 import org.sonorahq.sonora.views.parts.SubPage
 
 val LocalSettings = compositionLocalOf<SettingsModel> { error("no settings") }
-
-/** Whether anything about the playback can be set. */
-private val Preferences.shapesPlayback: Boolean
-    get() = normalisation != null || gapless != null || sponsorblock != null || blockAi != null || stream != null || spotifyConnect != null
 
 /** The page a route of the settings leads to. */
 @Composable
@@ -94,9 +89,7 @@ private fun SettingsHome() {
     LaunchedEffect(LocalUnseen.current) { app.downloads.count() }
     SettingsPage(stringResource(R.string.nav_settings)) {
         Panel {
-            if (set.shapesPlayback) {
-                LinkRow(stringResource(R.string.settings_page_playback), R.drawable.ic_play) { open(SettingsRoom.Playback) }
-            }
+            LinkRow(stringResource(R.string.settings_page_playback), R.drawable.ic_play) { open(SettingsRoom.Playback) }
             set.equalizer?.let { sound ->
                 LinkRow(stringResource(R.string.settings_equalizer), R.drawable.ic_sliders_horizontal, state(sound.on)) { open(SettingsRoom.Equalizer) }
             }
