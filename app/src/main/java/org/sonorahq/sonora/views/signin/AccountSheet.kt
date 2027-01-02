@@ -105,23 +105,33 @@ fun AccountsPage() {
             }
         }
         if (app.fallen.isNotEmpty() || app.accounts.any { it.away && !it.opening }) RestoreButton(Modifier.padding(top = 12.dp))
-        if (app.offered.isNotEmpty() && app.active?.page != null) ActionLine()
+        if (app.accounts.isNotEmpty() || app.fallen.isNotEmpty() || app.offered.isNotEmpty()) ActionLine()
         Panel(Modifier.padding(top = 16.dp)) {
             val session = if (app.listening.current == null) "" else stringResource(R.string.on)
-            app.active?.page?.let { page ->
-                LinkRow(stringResource(R.string.your_profile), R.drawable.ic_user_round, faces = true) {
-                    sheet.close()
-                    app.shell.go(page.route)
-                }
-            }
-            val own = app.own.account?.name ?: stringResource(R.string.settings_provider_sign_in)
-            LinkRow(stringResource(R.string.settings_account), R.drawable.ic_rotate_ccw_clock, own, faces = true) { sheet.open(SheetRoute.OwnAccount) }
+            OwnAccountRow()
             LinkRow(stringResource(R.string.player_sessions), R.drawable.ic_users_round_collaboration, session, faces = true) { sheet.open(SheetRoute.Session) }
             LinkRow(stringResource(R.string.nav_settings), R.drawable.ic_settings, faces = true) {
                 sheet.close()
                 app.shell.go(Route.Settings())
             }
         }
+    }
+}
+
+/** Opens the Sonora account with its profile picture or the sign-in icon. */
+@Composable
+private fun OwnAccountRow() {
+    val own = LocalApp.current.own
+    val sheet = LocalSheet.current
+    val account = own.account
+    val title = stringResource(R.string.settings_account)
+    val open = { sheet.open(SheetRoute.OwnAccount) }
+    if (account == null) {
+        LinkRow(title, R.drawable.ic_user_round_question_mark, stringResource(R.string.settings_provider_sign_in), faces = true, run = open)
+    } else {
+        var avatar by remember(account.email, account.page) { mutableStateOf<String?>(null) }
+        LaunchedEffect(account.email, account.page) { avatar = own.avatar() }
+        PanelRow(title, Modifier.rowPressable(onClick = open), account.name, faces = true, lead = { Badge(account.name, avatar) })
     }
 }
 
@@ -186,6 +196,13 @@ private fun AccountFace(
         Box {
             RoundButton(R.drawable.ic_ellipsis_vertical, stringResource(R.string.common_more)) { menu = true }
             ActionMenu(menu, { menu = false }) {
+                account?.page?.let { page ->
+                    Action(R.drawable.ic_user_round, stringResource(R.string.your_profile)) {
+                        app.choose(slug)
+                        sheet.close()
+                        app.shell.go(page.route)
+                    }
+                }
                 if (kept != null && kept.identities.isNotEmpty()) {
                     Action(R.drawable.ic_user_round, stringResource(R.string.switch_account)) { sheet.open(SheetRoute.Identities(kept)) }
                 }

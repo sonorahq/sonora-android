@@ -102,6 +102,9 @@ class OwnAccount(private val core: Sonora, private val context: Context, private
         onRows()
     }
 
+    /** Reads the signed-in listener's avatar when their server shares it with the app. */
+    suspend fun avatar(): String? = attempt { core.sonoraAccountAvatar() }
+
     /** Has a code mailed to [email]. An empty [server] means the official one. */
     fun ask(server: String, email: String) = take({ core.askSonoraCode(server, email) }) { sent = Sent(server, email.trim()) }
 
